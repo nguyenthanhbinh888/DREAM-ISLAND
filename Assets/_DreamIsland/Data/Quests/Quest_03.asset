@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7353fdee8998a14ba9946de3233e0bc, type: 3}
+  m_Name: Quest_03
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Quest.QuestDefinition
+  m_QuestId: q03_water_and_harvest
+  m_Title: "Ch\u0103m s\xF3c & Thu ho\u1EA1ch"
+  m_Description: "T\u01B0\u1EDBi n\u01B0\u1EDBc m\u1ED7i ng\xE0y b\u1EB1ng B\xECnh t\u01B0\u1EDBi [4], ng\u1EE7 qua \u0111\xEAm v\xE0 thu ho\u1EA1ch n\xF4ng s\u1EA3n ch\xEDn."
+  m_PrerequisiteQuestId: q02_prepare_and_plant
+  m_Objectives:
+  - description: "T\u01B0\u1EDBi n\u01B0\u1EDBc c\xE2y"
+    objectiveType: 3
+    targetId: 
+    requiredCount: 1
+  - description: "Thu ho\u1EA1ch n\xF4ng s\u1EA3n"
+    objectiveType: 4
+    targetId: 
+    requiredCount: 1
+  m_RewardGold: 30
+  m_RewardItemId: seed_tomato
+  m_RewardItemAmount: 1

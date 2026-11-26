@@ -38,6 +38,9 @@ namespace DreamIsland.Editor
         public const string CropsSheetPath = "Assets/_DreamIsland/Art/Crops/spr_crops_sheet.png";
         public const string BedSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_bed_prototype.png";
         public const string TileHighlightPath = "Assets/_DreamIsland/Art/UI/spr_world_tile_highlight.png";
+        public const string ShopStandSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_shop_stand_prototype.png";
+        public const string GoldCoinIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_gold_coin.png";
+        public const string QuestScrollIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_quest_icon.png";
 
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
@@ -334,6 +337,9 @@ namespace DreamIsland.Editor
 
             ConfigureSingleSprite(BedSpritePath, new Vector2(0.5f, 0.15f), Vector4.zero);
             ConfigureSingleSprite(TileHighlightPath, new Vector2(0.5f, 0.5f), Vector4.zero);
+            ConfigureSingleSprite(ShopStandSpritePath, new Vector2(0.5f, 0.12f), Vector4.zero);
+            ConfigureSingleSprite(GoldCoinIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
+            ConfigureSingleSprite(QuestScrollIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
 
             // Create Tile assets
             Directory.CreateDirectory(TilesFolder);

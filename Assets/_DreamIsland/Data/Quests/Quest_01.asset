@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7353fdee8998a14ba9946de3233e0bc, type: 3}
+  m_Name: Quest_01
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Quest.QuestDefinition
+  m_QuestId: q01_gather_resources
+  m_Title: "B\u01B0\u1EDBc \u0111\u1EA7u tr\xEAn \u0111\u1EA3o"
+  m_Description: "Thu th\u1EADp t\xE0i nguy\xEAn c\u01A1 b\u1EA3n quanh Home Cove \u0111\u1EC3 l\xE0m quen v\u1EDBi c\xF4ng c\u1EE5."
+  m_PrerequisiteQuestId: 
+  m_Objectives:
+  - description: "Thu th\u1EADp G\u1ED7"
+    objectiveType: 0
+    targetId: res_wood
+    requiredCount: 2
+  - description: "Thu th\u1EADp \u0110\xE1"
+    objectiveType: 0
+    targetId: res_stone
+    requiredCount: 2
+  m_RewardGold: 25
+  m_RewardItemId: seed_carrot
+  m_RewardItemAmount: 2

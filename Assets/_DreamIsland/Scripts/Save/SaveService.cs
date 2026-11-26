@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using DreamIsland.Economy;
 using DreamIsland.Farming;
 using DreamIsland.Inventory;
+using DreamIsland.Quest;
 using DreamIsland.TimeSystem;
 using UnityEngine;
 
@@ -18,6 +20,8 @@ namespace DreamIsland.Save
         private readonly Action<Vector2> _setPlayerPosition;
         private GameClock _gameClock;
         private FarmingService _farmingService;
+        private EconomyService _economyService;
+        private QuestService _questService;
 
         public string SavePath => _repository.SavePath;
         public bool HasSaveFile => _repository.Exists();
@@ -31,7 +35,9 @@ namespace DreamIsland.Save
             Func<Vector2> getPlayerPosition,
             Action<Vector2> setPlayerPosition,
             GameClock gameClock = null,
-            FarmingService farmingService = null)
+            FarmingService farmingService = null,
+            EconomyService economyService = null,
+            QuestService questService = null)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
@@ -39,12 +45,20 @@ namespace DreamIsland.Save
             _setPlayerPosition = setPlayerPosition ?? (_ => { });
             _gameClock = gameClock;
             _farmingService = farmingService;
+            _economyService = economyService;
+            _questService = questService;
         }
 
-        public void BindWorldSystems(GameClock gameClock, FarmingService farmingService)
+        public void BindWorldSystems(
+            GameClock gameClock,
+            FarmingService farmingService,
+            EconomyService economyService = null,
+            QuestService questService = null)
         {
             _gameClock = gameClock;
             _farmingService = farmingService;
+            if (economyService != null) _economyService = economyService;
+            if (questService != null) _questService = questService;
         }
 
         public GameSaveData CaptureSnapshot()
@@ -59,8 +73,12 @@ namespace DreamIsland.Save
                 selectedHotbarIndex = _inventory.SelectedHotbarIndex,
                 currentDay = _gameClock != null ? _gameClock.CurrentDay : 1,
                 currentHour = _gameClock != null ? _gameClock.CurrentHourFloat : 6f,
+                gold = _economyService != null ? _economyService.Gold : EconomyService.DefaultStartingGold,
+                hasGold = _economyService != null,
                 inventorySlots = new List<InventorySlotSaveData>(),
-                cropPlots = new List<CropPlotSaveData>()
+                cropPlots = new List<CropPlotSaveData>(),
+                quests = new List<QuestSaveData>(),
+                processedQuestEventIds = new List<string>()
             };
 
             InventorySlotState[] slots = _inventory.GetSlotsSnapshot();
@@ -99,6 +117,26 @@ namespace DreamIsland.Save
                         daysGrown = plot.DaysGrown,
                         isWateredToday = plot.IsWateredToday
                     });
+                }
+            }
+
+            if (_questService != null)
+            {
+                List<QuestRuntimeState> quests = _questService.GetAllSnapshots();
+                for (int i = 0; i < quests.Count; i++)
+                {
+                    QuestRuntimeState q = quests[i];
+                    data.quests.Add(new QuestSaveData
+                    {
+                        questId = q.QuestId,
+                        status = q.Status,
+                        progressCounts = new List<int>(q.ProgressCounts)
+                    });
+                }
+
+                foreach (string eventId in _questService.GetProcessedEventIds())
+                {
+                    data.processedQuestEventIds.Add(eventId);
                 }
             }
 
@@ -163,6 +201,33 @@ namespace DreamIsland.Save
                 }
 
                 _farmingService.LoadPlotStates(plotStates);
+            }
+
+            if (_economyService != null)
+            {
+                int restoredGold = data.hasGold ? data.gold : EconomyService.DefaultStartingGold;
+                _economyService.LoadGold(restoredGold);
+            }
+
+            if (_questService != null)
+            {
+                var questStates = new List<QuestRuntimeState>(data.quests?.Count ?? 0);
+                if (data.quests != null)
+                {
+                    for (int i = 0; i < data.quests.Count; i++)
+                    {
+                        QuestSaveData saved = data.quests[i];
+                        int objLen = saved.progressCounts != null ? saved.progressCounts.Count : 0;
+                        var runtime = new QuestRuntimeState(saved.questId, saved.status, objLen);
+                        for (int j = 0; j < objLen; j++)
+                        {
+                            runtime.ProgressCounts[j] = saved.progressCounts[j];
+                        }
+                        questStates.Add(runtime);
+                    }
+                }
+
+                _questService.LoadStates(questStates, data.processedQuestEventIds);
             }
 
             statusMessage = skippedUnknown > 0

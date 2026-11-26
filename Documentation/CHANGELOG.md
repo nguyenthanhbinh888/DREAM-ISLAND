@@ -55,3 +55,18 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - `DreamIslandValidator`: Pass (0 errors).
 - EditMode Tests: `25/25` Passed (M1 + M2 + M3).
 - PlayMode Tests: `13/13` Passed (M1 + M2 + M3), `0` compiler warnings.
+
+---
+
+## [0.5.0-m4] - 2026-11-26 — Milestone 4: Economy, Shop & Quest
+### Added
+- Economy & Shop (`Scripts/Economy/` & `Scripts/World/`): `EconomyService` (khởi đầu `50 Gold`, chống số dư âm, emit `CurrencyChanged` sau commit), `ShopCatalogDefinition` (`IShopCatalog` / `InMemoryShopCatalog`), `ShopService` (giao dịch Mua/Bán atomic kiểm tra đủ Gold/Stock/Inventory trước khi commit, bảo vệ item `IsSellable = false`), `ShopCatalog.asset`, `ShopStand` (`IInteractable`) & `Prefabs/World/ShopStand.prefab` đặt tại `(-1.8, 1.8)` trong `Game.unity`.
+- Quest System (`Scripts/Quest/`): `QuestDefinition`, `QuestDatabase` (`IQuestCatalog` / `InMemoryQuestCatalog`), `QuestRuntimeState`, `QuestService` (chống duplicate `eventId`, chống claim reward 2 lần, kiểm tra đầy túi khi nhận thưởng item, tự mở khóa quest kế tiếp), cùng 6 ScriptableObject `Quest_01..06.asset` (`Q01` Thu gỗ/đá -> `Q02` Cuốc đất/gieo hạt -> `Q03` Tưới/thu hoạch -> `Q04` Giao thương Cửa hàng -> `Q05` Trang trí đảo -> `Q06` Mở rộng Meadow Farm) và `QuestDatabase.asset`.
+- UI & Event Wiring (`Scripts/UI/` & `Scripts/Core/`): `HudGoldView` (`Prefabs/UI/HudGold.prefab`), `HudQuestHintView` (`Prefabs/UI/HudQuestHint.prefab`), `ShopRowViewUI` + `ShopPanelUI` (`Prefabs/UI/ShopPanel.prefab` với `ScrollRect` 12 dòng mua / 24 slot bán), `QuestRowViewUI` + `QuestJournalUI` (`Prefabs/UI/QuestJournalPanel.prefab`, phím `J`), mở rộng `ResourceNode.DepletionSequence`, `FarmingService` (`PlotTilled`/`SeedPlanted`/`PlotWatered`), `ToastFeedbackUI`, `GameBootstrapper` (đồng bộ modal & thứ tự `Esc`).
+- Save/Load & Art: mở rộng `GameSaveData` & `SaveService` lưu/tải Gold (`hasGold` giữ tương thích save M2/M3), trạng thái/tiến độ 6 quest và `processedQuestEventIds`; thêm 3 sprite 32 PPU (`spr_world_shop_stand_prototype.png`, `spr_ui_gold_coin.png`, `spr_ui_quest_icon.png`) vào `DreamIslandProjectSetup.cs` & `ASSET_CREDITS.md`.
+- Tooling & Tests: `M4SceneAndAssetBuilder.cs`, mở rộng `DreamIslandValidator.cs`, `M4DomainTests.cs` (5 EditMode tests) & `M4IntegrationTests.cs` (2 PlayMode tests).
+
+### Verified
+- `DreamIslandValidator`: Pass (0 errors).
+- EditMode Tests: `30/30` Passed (M1 + M2 + M3 + M4).
+- PlayMode Tests: `15/15` Passed (M1 + M2 + M3 + M4), `0` compiler warnings.

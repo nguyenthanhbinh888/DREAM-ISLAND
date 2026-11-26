@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7353fdee8998a14ba9946de3233e0bc, type: 3}
+  m_Name: Quest_04
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Quest.QuestDefinition
+  m_QuestId: q04_market_trade
+  m_Title: "Giao th\u01B0\u01A1ng t\u1EA1i C\u1EEDa h\xE0ng"
+  m_Description: "Gh\xE9 C\u1EEDa h\xE0ng \u0110\u1EA3o \u0111\u1EC3 b\xE1n n\xF4ng s\u1EA3n ki\u1EBFm Gold v\xE0 mua th\xEAm h\u1EA1t gi\u1ED1ng m\u1EDBi."
+  m_PrerequisiteQuestId: q03_water_and_harvest
+  m_Objectives:
+  - description: "B\xE1n n\xF4ng s\u1EA3n/t\xE0i nguy\xEAn"
+    objectiveType: 5
+    targetId: 
+    requiredCount: 1
+  - description: "Mua h\u1EA1t t\u1EA1i C\u1EEDa h\xE0ng"
+    objectiveType: 6
+    targetId: 
+    requiredCount: 1
+  m_RewardGold: 40
+  m_RewardItemId: 
+  m_RewardItemAmount: 0

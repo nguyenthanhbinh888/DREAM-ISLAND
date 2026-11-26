@@ -17,6 +17,9 @@ namespace DreamIsland.Farming
 
         public event Action<Vector2Int> PlotChanged;
         public event Action AllPlotsChanged;
+        public event Action<Vector2Int> PlotTilled;
+        public event Action<Vector2Int, string> SeedPlanted;
+        public event Action<Vector2Int> PlotWatered;
         public event Action<string, int> CropHarvested;
 
         public FarmingService(
@@ -66,6 +69,7 @@ namespace DreamIsland.Farming
 
             plot.Stage = PlotStage.Tilled;
             PlotChanged?.Invoke(cell);
+            PlotTilled?.Invoke(cell);
             return PlotActionResult.Success("Đã cuốc đất!");
         }
 
@@ -117,6 +121,7 @@ namespace DreamIsland.Farming
             plot.DaysGrown = 0;
 
             PlotChanged?.Invoke(cell);
+            SeedPlanted?.Invoke(cell, crop.CropId);
             return PlotActionResult.Success($"Đã gieo hạt {crop.DisplayName}!");
         }
 
@@ -139,6 +144,7 @@ namespace DreamIsland.Farming
 
             plot.IsWateredToday = true;
             PlotChanged?.Invoke(cell);
+            PlotWatered?.Invoke(cell);
             return PlotActionResult.Success("Đã tưới nước!");
         }
 

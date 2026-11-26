@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc9124760ab61c44aa612ad9a5f59616, type: 3}
+  m_Name: QuestDatabase
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Quest.QuestDatabase
+  m_Quests:
+  - {fileID: 11400000, guid: 3355e4281953b6c47a51c15df8bbd18c, type: 2}
+  - {fileID: 11400000, guid: d27ada67a2a97f6419e62996053370a7, type: 2}
+  - {fileID: 11400000, guid: 9699038214a7dcc4da3ffa9d96f93168, type: 2}
+  - {fileID: 11400000, guid: 50226fb1f1218da449d14623edfa5ce9, type: 2}
+  - {fileID: 11400000, guid: bcc6c9b6cafe4704e8073b07f3548926, type: 2}
+  - {fileID: 11400000, guid: 796c42d01cdbdf140945dcb3e0e040c7, type: 2}

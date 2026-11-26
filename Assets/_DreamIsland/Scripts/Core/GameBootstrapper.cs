@@ -1,7 +1,9 @@
+using DreamIsland.Economy;
 using DreamIsland.Farming;
 using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
+using DreamIsland.Quest;
 using DreamIsland.Save;
 using DreamIsland.TimeSystem;
 using DreamIsland.UI;
@@ -39,14 +41,27 @@ namespace DreamIsland.Core
         [SerializeField] private HudClockView m_HudClockView;
         [SerializeField] private TileHighlightView m_TileHighlightView;
 
+        [Header("M4 Economy, Shop & Quest References")]
+        [SerializeField] private ShopCatalogDefinition m_ShopCatalog;
+        [SerializeField] private QuestDatabase m_QuestDatabase;
+        [SerializeField] private ShopStand m_ShopStand;
+        [SerializeField] private HudGoldView m_HudGoldView;
+        [SerializeField] private HudQuestHintView m_HudQuestHintView;
+        [SerializeField] private ShopPanelUI m_ShopPanelUI;
+        [SerializeField] private QuestJournalUI m_QuestJournalUI;
+
         private ISaveRepository _saveRepositoryOverride;
         private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
+        private int _progressionEventSeq;
 
         public GameStateService GameStateService { get; private set; }
         public ItemDatabase ItemDatabase => m_ItemDatabase;
         public InventoryService InventoryService { get; private set; }
         public GameClock GameClock { get; private set; }
         public FarmingService FarmingService { get; private set; }
+        public EconomyService EconomyService { get; private set; }
+        public ShopService ShopService { get; private set; }
+        public QuestService QuestService { get; private set; }
         public SaveService SaveService { get; private set; }
 
         private void Awake()
@@ -62,6 +77,17 @@ namespace DreamIsland.Core
             GameClock = GameClock.FromConfig(m_ClockConfig);
             FarmingService = m_FarmManager != null ? m_FarmManager.Initialize(InventoryService) : null;
 
+            EconomyService = new EconomyService(EconomyService.DefaultStartingGold);
+            IShopCatalog shopCatalog = m_ShopCatalog != null
+                ? m_ShopCatalog.BuildRuntimeCatalog(catalog)
+                : new InMemoryShopCatalog();
+            ShopService = new ShopService(shopCatalog, catalog, InventoryService, EconomyService);
+
+            IQuestCatalog questCatalog = m_QuestDatabase != null
+                ? (IQuestCatalog)m_QuestDatabase
+                : new InMemoryQuestCatalog();
+            QuestService = new QuestService(questCatalog, EconomyService, InventoryService, catalog);
+
             ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository();
             SaveService = new SaveService(
                 repo,
@@ -69,7 +95,9 @@ namespace DreamIsland.Core
                 GetPlayerPosition,
                 SetPlayerPosition,
                 GameClock,
-                FarmingService);
+                FarmingService,
+                EconomyService,
+                QuestService);
 
             WireDependencies();
         }
@@ -90,6 +118,8 @@ namespace DreamIsland.Core
                 m_PlayerInput.PauseOrClosePressed += HandlePauseOrClosePressed;
                 m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
                 m_PlayerInput.ToggleInventoryPressed += HandleToggleInventoryPressed;
+                m_PlayerInput.ToggleQuestPressed -= HandleToggleQuestPressed;
+                m_PlayerInput.ToggleQuestPressed += HandleToggleQuestPressed;
             }
         }
 
@@ -99,12 +129,14 @@ namespace DreamIsland.Core
             {
                 m_PlayerInput.PauseOrClosePressed -= HandlePauseOrClosePressed;
                 m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
+                m_PlayerInput.ToggleQuestPressed -= HandleToggleQuestPressed;
             }
         }
 
         private void OnDestroy()
         {
             Time.timeScale = 1f;
+            UnbindProgressionEvents();
         }
 
         public void OverrideSaveRepository(ISaveRepository repository)
@@ -118,7 +150,9 @@ namespace DreamIsland.Core
                     GetPlayerPosition,
                     SetPlayerPosition,
                     GameClock,
-                    FarmingService);
+                    FarmingService,
+                    EconomyService,
+                    QuestService);
                 WireUiServices();
             }
         }
@@ -171,6 +205,24 @@ namespace DreamIsland.Core
             m_TileHighlightView = tileHighlightView;
         }
 
+        public void ConfigureM4References(
+            ShopCatalogDefinition shopCatalog,
+            QuestDatabase questDatabase,
+            ShopStand shopStand,
+            HudGoldView hudGoldView,
+            HudQuestHintView hudQuestHintView,
+            ShopPanelUI shopPanelUI,
+            QuestJournalUI questJournalUI)
+        {
+            m_ShopCatalog = shopCatalog;
+            m_QuestDatabase = questDatabase;
+            m_ShopStand = shopStand;
+            m_HudGoldView = hudGoldView;
+            m_HudQuestHintView = hudQuestHintView;
+            m_ShopPanelUI = shopPanelUI;
+            m_QuestJournalUI = questJournalUI;
+        }
+
         private void WireDependencies()
         {
             m_PlayerInput?.SetGameStateService(GameStateService);
@@ -178,6 +230,7 @@ namespace DreamIsland.Core
             m_PlayerInteractor?.SetGameStateService(GameStateService);
             m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
             m_BedInteractable?.SetSleepCallback(PerformSleepAndAutoSave);
+            m_ShopStand?.SetOpenShopCallback(OpenShopPanel);
 
             if (m_CameraFollow != null && m_PlayerMotor != null)
             {
@@ -193,6 +246,7 @@ namespace DreamIsland.Core
                 }
             }
 
+            BindProgressionEvents();
             WireUiServices();
         }
 
@@ -209,9 +263,112 @@ namespace DreamIsland.Core
 
             m_HotbarUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService, m_InventoryPanelUI);
             m_InventoryPanelUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService);
-            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable);
+            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable, m_ShopPanelUI, QuestService);
             m_HudClockView?.SetDependencies(GameClock, GameStateService);
             m_TileHighlightView?.SetDependencies(GameStateService, FarmingService);
+            m_HudGoldView?.SetDependencies(EconomyService);
+            m_HudQuestHintView?.SetDependencies(QuestService, ToggleQuestJournal);
+            m_ShopPanelUI?.SetDependencies(ShopService, EconomyService, InventoryService, m_ItemDatabase, GameStateService);
+            m_QuestJournalUI?.SetDependencies(QuestService, m_QuestDatabase, m_ItemDatabase, GameStateService);
+        }
+
+        private void BindProgressionEvents()
+        {
+            UnbindProgressionEvents();
+            if (QuestService == null)
+            {
+                return;
+            }
+
+            if (_resourceNodes != null)
+            {
+                for (int i = 0; i < _resourceNodes.Length; i++)
+                {
+                    if (_resourceNodes[i] != null)
+                    {
+                        _resourceNodes[i].NodeDepleted += HandleResourceNodeDepleted;
+                    }
+                }
+            }
+
+            if (FarmingService != null)
+            {
+                FarmingService.PlotTilled += HandlePlotTilled;
+                FarmingService.SeedPlanted += HandleSeedPlanted;
+                FarmingService.PlotWatered += HandlePlotWatered;
+                FarmingService.CropHarvested += HandleCropHarvested;
+            }
+
+            if (ShopService != null)
+            {
+                ShopService.ItemBought += HandleShopItemBought;
+                ShopService.ItemSold += HandleShopItemSold;
+            }
+        }
+
+        private void UnbindProgressionEvents()
+        {
+            if (_resourceNodes != null)
+            {
+                for (int i = 0; i < _resourceNodes.Length; i++)
+                {
+                    if (_resourceNodes[i] != null)
+                    {
+                        _resourceNodes[i].NodeDepleted -= HandleResourceNodeDepleted;
+                    }
+                }
+            }
+
+            if (FarmingService != null)
+            {
+                FarmingService.PlotTilled -= HandlePlotTilled;
+                FarmingService.SeedPlanted -= HandleSeedPlanted;
+                FarmingService.PlotWatered -= HandlePlotWatered;
+                FarmingService.CropHarvested -= HandleCropHarvested;
+            }
+
+            if (ShopService != null)
+            {
+                ShopService.ItemBought -= HandleShopItemBought;
+                ShopService.ItemSold -= HandleShopItemSold;
+            }
+        }
+
+        private void HandleResourceNodeDepleted(ResourceNode node)
+        {
+            if (node == null || QuestService == null) return;
+            string eventKey = $"gather_{node.InteractionId}_{node.DepletionSequence}";
+            QuestService.RecordEvent(QuestObjectiveType.GatherItem, node.DropItemId, node.DropAmount, eventKey);
+        }
+
+        private void HandlePlotTilled(Vector2Int cell)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.TillPlot, string.Empty, 1, $"till_{cell.x}_{cell.y}_{++_progressionEventSeq}");
+        }
+
+        private void HandleSeedPlanted(Vector2Int cell, string cropId)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.PlantSeed, cropId, 1, $"plant_{cell.x}_{cell.y}_{++_progressionEventSeq}");
+        }
+
+        private void HandlePlotWatered(Vector2Int cell)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.WaterPlot, string.Empty, 1, $"water_{cell.x}_{cell.y}_{++_progressionEventSeq}");
+        }
+
+        private void HandleCropHarvested(string cropId, int amount)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.HarvestCrop, cropId, amount, $"harvest_{cropId}_{++_progressionEventSeq}");
+        }
+
+        private void HandleShopItemBought(string itemId, int quantity, int _)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.BuyItem, itemId, quantity, $"buy_{itemId}_{++_progressionEventSeq}");
+        }
+
+        private void HandleShopItemSold(string itemId, int quantity, int _)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.SellItem, itemId, quantity, $"sell_{itemId}_{++_progressionEventSeq}");
         }
 
         public string PerformSleepAndAutoSave()
@@ -223,6 +380,7 @@ namespace DreamIsland.Core
 
             GameClock.SleepToNextDay();
             FarmingService?.AdvanceDay();
+            ShopService?.ResetDailyStock();
 
             if (_resourceNodes != null)
             {
@@ -291,6 +449,22 @@ namespace DreamIsland.Core
             Physics2D.SyncTransforms();
         }
 
+        private void OpenShopPanel()
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
+            {
+                return;
+            }
+
+            CloseModalPanelsExcept(m_ShopPanelUI);
+            m_ShopPanelUI?.Open();
+        }
+
+        private void ToggleQuestJournal()
+        {
+            HandleToggleQuestPressed();
+        }
+
         private void HandleToggleInventoryPressed()
         {
             if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
@@ -298,7 +472,31 @@ namespace DreamIsland.Core
                 return;
             }
 
-            m_InventoryPanelUI?.Toggle();
+            if (m_InventoryPanelUI != null && m_InventoryPanelUI.IsOpen)
+            {
+                m_InventoryPanelUI.Close();
+                return;
+            }
+
+            CloseModalPanelsExcept(m_InventoryPanelUI);
+            m_InventoryPanelUI?.Open();
+        }
+
+        private void HandleToggleQuestPressed()
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
+            {
+                return;
+            }
+
+            if (m_QuestJournalUI != null && m_QuestJournalUI.IsOpen)
+            {
+                m_QuestJournalUI.Close();
+                return;
+            }
+
+            CloseModalPanelsExcept(m_QuestJournalUI);
+            m_QuestJournalUI?.Open();
         }
 
         private void HandlePauseOrClosePressed()
@@ -309,7 +507,37 @@ namespace DreamIsland.Core
                 return;
             }
 
+            if (m_ShopPanelUI != null && m_ShopPanelUI.IsOpen)
+            {
+                m_ShopPanelUI.Close();
+                return;
+            }
+
+            if (m_QuestJournalUI != null && m_QuestJournalUI.IsOpen)
+            {
+                m_QuestJournalUI.Close();
+                return;
+            }
+
             GameStateService?.TogglePause();
+        }
+
+        private void CloseModalPanelsExcept(MonoBehaviour keepPanel)
+        {
+            if (m_InventoryPanelUI != null && m_InventoryPanelUI != keepPanel && m_InventoryPanelUI.IsOpen)
+            {
+                m_InventoryPanelUI.Close();
+            }
+
+            if (m_ShopPanelUI != null && m_ShopPanelUI != keepPanel && m_ShopPanelUI.IsOpen)
+            {
+                m_ShopPanelUI.Close();
+            }
+
+            if (m_QuestJournalUI != null && m_QuestJournalUI != keepPanel && m_QuestJournalUI.IsOpen)
+            {
+                m_QuestJournalUI.Close();
+            }
         }
     }
 }

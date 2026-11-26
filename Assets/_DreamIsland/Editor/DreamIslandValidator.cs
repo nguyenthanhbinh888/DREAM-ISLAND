@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DreamIsland.Core;
+using DreamIsland.Economy;
 using DreamIsland.Farming;
 using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
+using DreamIsland.Quest;
 using DreamIsland.TimeSystem;
 using DreamIsland.UI;
 using DreamIsland.World;
@@ -185,6 +187,7 @@ namespace DreamIsland.Editor
 
             ValidateM2DatabaseAndSceneNodes(scene, toolCtrl, errors);
             ValidateM3Systems(scene, bootstrapper, errors);
+            ValidateM4Systems(scene, bootstrapper, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -486,6 +489,145 @@ namespace DreamIsland.Editor
                     if (prop == null || prop.objectReferenceValue == null)
                     {
                         errors.Add($"GameBootstrapper is missing M3 reference '{propName}'.");
+                    }
+                }
+            }
+        }
+
+        private static void ValidateM4Systems(Scene scene, GameBootstrapper bootstrapper, List<string> errors)
+        {
+            ItemDatabase itemDb = AssetDatabase.LoadAssetAtPath<ItemDatabase>(M2SceneAndAssetBuilder.ItemDatabasePath);
+            ShopCatalogDefinition shopCatalog = AssetDatabase.LoadAssetAtPath<ShopCatalogDefinition>(M4SceneAndAssetBuilder.ShopCatalogPath);
+            if (shopCatalog == null)
+            {
+                errors.Add($"Missing ShopCatalogDefinition asset at {M4SceneAndAssetBuilder.ShopCatalogPath}");
+            }
+            else if (itemDb != null)
+            {
+                foreach (string err in shopCatalog.Validate(itemDb))
+                {
+                    errors.Add($"ShopCatalog: {err}");
+                }
+            }
+
+            QuestDatabase questDb = AssetDatabase.LoadAssetAtPath<QuestDatabase>(M4SceneAndAssetBuilder.QuestDatabasePath);
+            if (questDb == null)
+            {
+                errors.Add($"Missing QuestDatabase asset at {M4SceneAndAssetBuilder.QuestDatabasePath}");
+            }
+            else
+            {
+                if (questDb.Quests.Count < 6)
+                {
+                    errors.Add($"Expected at least 6 QuestDefinitions in QuestDatabase, found {questDb.Quests.Count}.");
+                }
+
+                if (itemDb != null)
+                {
+                    foreach (string err in questDb.Validate(itemDb))
+                    {
+                        errors.Add($"QuestDatabase: {err}");
+                    }
+                }
+            }
+
+            var shopStand = ValidateSceneComponent<ShopStand>(scene, errors);
+            var hudGold = ValidateSceneComponent<HudGoldView>(scene, errors);
+            var hudQuestHint = ValidateSceneComponent<HudQuestHintView>(scene, errors);
+            var shopPanel = ValidateSceneComponent<ShopPanelUI>(scene, errors);
+            var questJournal = ValidateSceneComponent<QuestJournalUI>(scene, errors);
+
+            int interactableLayer = LayerMask.NameToLayer("Interactable");
+            int obstaclesLayer = LayerMask.NameToLayer("Obstacles");
+
+            if (shopStand != null)
+            {
+                if (shopStand.gameObject.layer != interactableLayer)
+                {
+                    errors.Add("ShopStand must be on Interactable layer.");
+                }
+
+                Collider2D triggerCol = shopStand.GetComponent<Collider2D>();
+                if (triggerCol == null || !triggerCol.isTrigger)
+                {
+                    errors.Add("ShopStand requires a trigger Collider2D.");
+                }
+
+                bool hasSolidBody = shopStand.GetComponentsInChildren<Collider2D>(true)
+                    .Any(c => c != triggerCol && !c.isTrigger && c.gameObject.layer == obstaclesLayer);
+                if (!hasSolidBody)
+                {
+                    errors.Add("ShopStand requires a non-trigger child Collider2D on Obstacles layer.");
+                }
+            }
+
+            if (hudGold != null)
+            {
+                var serGold = new SerializedObject(hudGold);
+                if (serGold.FindProperty("m_GoldRoot")?.objectReferenceValue == null ||
+                    serGold.FindProperty("m_GoldLabel")?.objectReferenceValue == null)
+                {
+                    errors.Add("HudGoldView is missing m_GoldRoot or m_GoldLabel.");
+                }
+            }
+
+            if (hudQuestHint != null)
+            {
+                var serHint = new SerializedObject(hudQuestHint);
+                if (serHint.FindProperty("m_HintRoot")?.objectReferenceValue == null ||
+                    serHint.FindProperty("m_TitleLabel")?.objectReferenceValue == null ||
+                    serHint.FindProperty("m_ProgressLabel")?.objectReferenceValue == null)
+                {
+                    errors.Add("HudQuestHintView is missing serialized UI references.");
+                }
+            }
+
+            if (shopPanel != null)
+            {
+                var serShop = new SerializedObject(shopPanel);
+                if (serShop.FindProperty("m_PanelRoot")?.objectReferenceValue == null ||
+                    serShop.FindProperty("m_GoldLabel")?.objectReferenceValue == null ||
+                    serShop.FindProperty("m_StatusLabel")?.objectReferenceValue == null ||
+                    serShop.FindProperty("m_CloseButton")?.objectReferenceValue == null ||
+                    serShop.FindProperty("m_BuyRows").arraySize < 6 ||
+                    serShop.FindProperty("m_SellRows").arraySize < 24)
+                {
+                    errors.Add("ShopPanelUI is missing serialized UI references or row slots.");
+                }
+            }
+
+            if (questJournal != null)
+            {
+                var serJournal = new SerializedObject(questJournal);
+                if (serJournal.FindProperty("m_PanelRoot")?.objectReferenceValue == null ||
+                    serJournal.FindProperty("m_StatusLabel")?.objectReferenceValue == null ||
+                    serJournal.FindProperty("m_CloseButton")?.objectReferenceValue == null ||
+                    serJournal.FindProperty("m_QuestRows").arraySize < 6)
+                {
+                    errors.Add("QuestJournalUI is missing serialized UI references or quest rows.");
+                }
+            }
+
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] bootProps =
+                {
+                    "m_ShopCatalog",
+                    "m_QuestDatabase",
+                    "m_ShopStand",
+                    "m_HudGoldView",
+                    "m_HudQuestHintView",
+                    "m_ShopPanelUI",
+                    "m_QuestJournalUI"
+                };
+
+                foreach (string propName in bootProps)
+                {
+                    SerializedProperty prop = serBoot.FindProperty(propName);
+                    if (prop == null || prop.objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing M4 reference '{propName}'.");
                     }
                 }
             }

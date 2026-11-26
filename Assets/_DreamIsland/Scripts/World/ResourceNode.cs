@@ -46,6 +46,7 @@ namespace DreamIsland.World
         public int MaxDurability => Mathf.Max(1, m_MaxDurability);
         public int CurrentDurability => _currentDurability;
         public bool IsDepleted => _isDepleted;
+        public int DepletionSequence { get; private set; }
         public string DropItemId => m_DropItemId;
         public int DropAmount => Mathf.Max(1, m_DropAmount);
 
@@ -185,6 +186,7 @@ namespace DreamIsland.World
             }
 
             _respawnAtTime = m_RespawnSeconds > 0f ? Time.time + m_RespawnSeconds : -1f;
+            DepletionSequence++;
             ApplyVisualState(depleted: true);
             NodeDepleted?.Invoke(this);
 

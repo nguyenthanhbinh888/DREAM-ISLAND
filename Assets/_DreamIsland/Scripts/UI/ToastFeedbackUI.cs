@@ -1,4 +1,5 @@
 using DreamIsland.Player;
+using DreamIsland.Quest;
 using DreamIsland.Save;
 using DreamIsland.World;
 using TMPro;
@@ -20,9 +21,11 @@ namespace DreamIsland.UI
         [SerializeField] private TMP_Text m_MessageLabel;
         [SerializeField] private PlayerToolController m_ToolController;
         [SerializeField] private BedInteractable m_BedInteractable;
+        [SerializeField] private ShopPanelUI m_ShopPanel;
         [SerializeField] private float m_AutoHideSeconds = 2.4f;
 
         private SaveService _saveService;
+        private QuestService _questService;
         private float _hideAtUnscaledTime = -1f;
 
         public bool IsVisible => m_ToastRoot != null && m_ToastRoot.activeSelf;
@@ -46,7 +49,9 @@ namespace DreamIsland.UI
         public void SetDependencies(
             PlayerToolController toolController,
             SaveService saveService,
-            BedInteractable bedInteractable = null)
+            BedInteractable bedInteractable = null,
+            ShopPanelUI shopPanel = null,
+            QuestService questService = null)
         {
             UnbindEvents();
             m_ToolController = toolController;
@@ -55,6 +60,11 @@ namespace DreamIsland.UI
             {
                 m_BedInteractable = bedInteractable;
             }
+            if (shopPanel != null)
+            {
+                m_ShopPanel = shopPanel;
+            }
+            _questService = questService;
             BindEvents();
         }
 
@@ -130,6 +140,20 @@ namespace DreamIsland.UI
                 m_BedInteractable.SleepFeedback += OnFeedback;
             }
 
+            if (m_ShopPanel != null)
+            {
+                m_ShopPanel.TransactionFeedback -= OnFeedback;
+                m_ShopPanel.TransactionFeedback += OnFeedback;
+            }
+
+            if (_questService != null)
+            {
+                _questService.QuestReadyToClaim -= OnQuestNotification;
+                _questService.QuestReadyToClaim += OnQuestNotification;
+                _questService.QuestClaimed -= OnQuestNotification;
+                _questService.QuestClaimed += OnQuestNotification;
+            }
+
             if (_saveService != null)
             {
                 _saveService.SaveCompleted -= OnSaveOrLoadFeedback;
@@ -151,11 +175,27 @@ namespace DreamIsland.UI
                 m_BedInteractable.SleepFeedback -= OnFeedback;
             }
 
+            if (m_ShopPanel != null)
+            {
+                m_ShopPanel.TransactionFeedback -= OnFeedback;
+            }
+
+            if (_questService != null)
+            {
+                _questService.QuestReadyToClaim -= OnQuestNotification;
+                _questService.QuestClaimed -= OnQuestNotification;
+            }
+
             if (_saveService != null)
             {
                 _saveService.SaveCompleted -= OnSaveOrLoadFeedback;
                 _saveService.LoadCompleted -= OnSaveOrLoadFeedback;
             }
+        }
+
+        private void OnQuestNotification(string _, string message)
+        {
+            ShowToast(message, true);
         }
 
         private void OnFeedback(string message, bool succeeded) => ShowToast(message, succeeded);

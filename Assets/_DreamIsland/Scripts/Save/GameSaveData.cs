@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using DreamIsland.Economy;
 using DreamIsland.Farming;
+using DreamIsland.Quest;
 
 namespace DreamIsland.Save
 {
@@ -30,6 +32,17 @@ namespace DreamIsland.Save
     }
 
     /// <summary>
+    /// Serializable quest state entry keyed by stable questId.
+    /// </summary>
+    [Serializable]
+    public struct QuestSaveData
+    {
+        public string questId;
+        public QuestStatus status;
+        public List<int> progressCounts;
+    }
+
+    /// <summary>
     /// Root JSON DTO for DREAM ISLAND local saves (schemaVersion = 1).
     /// </summary>
     [Serializable]
@@ -44,7 +57,11 @@ namespace DreamIsland.Save
         public int selectedHotbarIndex;
         public int currentDay = 1;
         public float currentHour = 6f;
+        public int gold = EconomyService.DefaultStartingGold;
+        public bool hasGold;
         public List<InventorySlotSaveData> inventorySlots = new List<InventorySlotSaveData>();
         public List<CropPlotSaveData> cropPlots = new List<CropPlotSaveData>();
+        public List<QuestSaveData> quests = new List<QuestSaveData>();
+        public List<string> processedQuestEventIds = new List<string>();
     }
 }
