@@ -1,7 +1,9 @@
+using DreamIsland.Farming;
 using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
 using DreamIsland.Save;
+using DreamIsland.TimeSystem;
 using DreamIsland.UI;
 using DreamIsland.World;
 using UnityEngine;
@@ -9,7 +11,7 @@ using UnityEngine;
 namespace DreamIsland.Core
 {
     /// <summary>
-    /// Scene composition root wiring GameStateService, Inventory/Save services, player controllers, camera, and UI.
+    /// Scene composition root wiring GameStateService, Inventory/Farming/Clock/Save services, player controllers, camera, and UI.
     /// </summary>
     public sealed class GameBootstrapper : MonoBehaviour
     {
@@ -30,11 +32,21 @@ namespace DreamIsland.Core
         [SerializeField] private InventoryPanelUI m_InventoryPanelUI;
         [SerializeField] private ToastFeedbackUI m_ToastFeedbackUI;
 
+        [Header("M3 Clock, Farming & Sleep References")]
+        [SerializeField] private GameClockConfig m_ClockConfig;
+        [SerializeField] private FarmManager m_FarmManager;
+        [SerializeField] private BedInteractable m_BedInteractable;
+        [SerializeField] private HudClockView m_HudClockView;
+        [SerializeField] private TileHighlightView m_TileHighlightView;
+
         private ISaveRepository _saveRepositoryOverride;
+        private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
 
         public GameStateService GameStateService { get; private set; }
         public ItemDatabase ItemDatabase => m_ItemDatabase;
         public InventoryService InventoryService { get; private set; }
+        public GameClock GameClock { get; private set; }
+        public FarmingService FarmingService { get; private set; }
         public SaveService SaveService { get; private set; }
 
         private void Awake()
@@ -47,14 +59,27 @@ namespace DreamIsland.Core
             InventoryService = new InventoryService(catalog, slotCount: 24, hotbarSize: 6);
             GrantStarterKit();
 
+            GameClock = GameClock.FromConfig(m_ClockConfig);
+            FarmingService = m_FarmManager != null ? m_FarmManager.Initialize(InventoryService) : null;
+
             ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository();
             SaveService = new SaveService(
                 repo,
                 InventoryService,
                 GetPlayerPosition,
-                SetPlayerPosition);
+                SetPlayerPosition,
+                GameClock,
+                FarmingService);
 
             WireDependencies();
+        }
+
+        private void Update()
+        {
+            if (GameStateService != null && !GameStateService.IsTimePaused)
+            {
+                GameClock?.AdvanceSeconds(Time.deltaTime);
+            }
         }
 
         private void OnEnable()
@@ -91,7 +116,9 @@ namespace DreamIsland.Core
                     repository,
                     InventoryService,
                     GetPlayerPosition,
-                    SetPlayerPosition);
+                    SetPlayerPosition,
+                    GameClock,
+                    FarmingService);
                 WireUiServices();
             }
         }
@@ -130,24 +157,39 @@ namespace DreamIsland.Core
             m_ToastFeedbackUI = toastFeedbackUI;
         }
 
+        public void ConfigureM3References(
+            GameClockConfig clockConfig,
+            FarmManager farmManager,
+            BedInteractable bedInteractable,
+            HudClockView hudClockView,
+            TileHighlightView tileHighlightView)
+        {
+            m_ClockConfig = clockConfig;
+            m_FarmManager = farmManager;
+            m_BedInteractable = bedInteractable;
+            m_HudClockView = hudClockView;
+            m_TileHighlightView = tileHighlightView;
+        }
+
         private void WireDependencies()
         {
             m_PlayerInput?.SetGameStateService(GameStateService);
             m_PlayerMotor?.SetGameStateService(GameStateService);
             m_PlayerInteractor?.SetGameStateService(GameStateService);
             m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
+            m_BedInteractable?.SetSleepCallback(PerformSleepAndAutoSave);
 
             if (m_CameraFollow != null && m_PlayerMotor != null)
             {
                 m_CameraFollow.Configure(m_PlayerMotor.transform, m_IslandBounds);
             }
 
-            ResourceNode[] nodes = FindObjectsByType<ResourceNode>(FindObjectsInactive.Include);
-            for (int i = 0; i < nodes.Length; i++)
+            _resourceNodes = FindObjectsByType<ResourceNode>(FindObjectsInactive.Include);
+            for (int i = 0; i < _resourceNodes.Length; i++)
             {
-                if (nodes[i] != null)
+                if (_resourceNodes[i] != null)
                 {
-                    nodes[i].SetDependencies(InventoryService, m_ItemDatabase);
+                    _resourceNodes[i].SetDependencies(InventoryService, m_ItemDatabase);
                 }
             }
 
@@ -167,7 +209,34 @@ namespace DreamIsland.Core
 
             m_HotbarUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService, m_InventoryPanelUI);
             m_InventoryPanelUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService);
-            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService);
+            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable);
+            m_HudClockView?.SetDependencies(GameClock, GameStateService);
+            m_TileHighlightView?.SetDependencies(GameStateService, FarmingService);
+        }
+
+        public string PerformSleepAndAutoSave()
+        {
+            if (GameClock == null)
+            {
+                return string.Empty;
+            }
+
+            GameClock.SleepToNextDay();
+            FarmingService?.AdvanceDay();
+
+            if (_resourceNodes != null)
+            {
+                for (int i = 0; i < _resourceNodes.Length; i++)
+                {
+                    if (_resourceNodes[i] != null && _resourceNodes[i].IsDepleted)
+                    {
+                        _resourceNodes[i].RespawnImmediate();
+                    }
+                }
+            }
+
+            SaveService?.SaveGame(out _);
+            return $"Chào buổi sáng! Ngày {GameClock.CurrentDay} ({GameClock.DisplayHour:00}:{GameClock.DisplayMinute:00}) — Đã tự động lưu.";
         }
 
         private void GrantStarterKit()

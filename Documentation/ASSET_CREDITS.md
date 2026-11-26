@@ -28,6 +28,9 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | Tree Stump (M2) | `Assets/_DreamIsland/Art/Environment/spr_world_tree_stump_prototype.png` | 64x64 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
 | Rock Node & Rubble (M2) | `Assets/_DreamIsland/Art/Environment/spr_world_rock_node_prototype.png`, `spr_world_rock_rubble_prototype.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
 | UI Slot & Bag Icon (M2) | `Assets/_DreamIsland/Art/UI/spr_ui_slot_prototype.png`, `spr_ui_bag_icon.png` | 32x32 (9-slice 6px / icon) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.2/M7.4 |
+| Farm Soil Sheet (M3) | `Assets/_DreamIsland/Art/Environment/spr_farm_soil_sheet.png` | 96x32 (3x1 @ 32x32, 32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Crops Growth Sheet (M3) | `Assets/_DreamIsland/Art/Crops/spr_crops_sheet.png` | 128x96 (4x3 @ 32x32, 32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Cozy Bed & Tile Highlight (M3) | `spr_world_bed_prototype.png`, `spr_world_tile_highlight.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.4 |
 
 ---
 

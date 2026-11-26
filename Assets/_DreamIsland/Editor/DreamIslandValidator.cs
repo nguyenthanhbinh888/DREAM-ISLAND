@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DreamIsland.Core;
+using DreamIsland.Farming;
 using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
+using DreamIsland.TimeSystem;
 using DreamIsland.UI;
 using DreamIsland.World;
 using TMPro;
@@ -163,7 +165,7 @@ namespace DreamIsland.Editor
                 CheckMissingScriptsRecursive(root, $"Scene({GameScenePath})", errors);
             }
 
-            ValidateSceneComponent<GameBootstrapper>(scene, errors);
+            var bootstrapper = ValidateSceneComponent<GameBootstrapper>(scene, errors);
             var playerMotor = ValidateSceneComponent<PlayerMotor2D>(scene, errors);
             var inputCtrl = ValidateSceneComponent<PlayerInputController>(scene, errors);
             ValidateSceneComponent<PlayerAnimator>(scene, errors);
@@ -182,6 +184,7 @@ namespace DreamIsland.Editor
             var uiModule = ValidateSceneComponent<InputSystemUIInputModule>(scene, errors);
 
             ValidateM2DatabaseAndSceneNodes(scene, toolCtrl, errors);
+            ValidateM3Systems(scene, bootstrapper, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -332,6 +335,160 @@ namespace DreamIsland.Editor
 
             if (!hasAxeNode) errors.Add($"Scene {scene.path} has no Axe-harvestable ResourceNode.");
             if (!hasPickaxeNode) errors.Add($"Scene {scene.path} has no Pickaxe-harvestable ResourceNode.");
+        }
+
+        private static void ValidateM3Systems(Scene scene, GameBootstrapper bootstrapper, List<string> errors)
+        {
+            GameClockConfig clockConfig = AssetDatabase.LoadAssetAtPath<GameClockConfig>(M3SceneAndAssetBuilder.ClockConfigPath);
+            if (clockConfig == null)
+            {
+                errors.Add($"Missing GameClockConfig asset at {M3SceneAndAssetBuilder.ClockConfigPath}");
+            }
+            else if (clockConfig.SecondsPerGameDay < 5f)
+            {
+                errors.Add($"GameClockConfig SecondsPerGameDay invalid: {clockConfig.SecondsPerGameDay}");
+            }
+
+            ItemDatabase itemDb = AssetDatabase.LoadAssetAtPath<ItemDatabase>(M2SceneAndAssetBuilder.ItemDatabasePath);
+            CropDatabase cropDb = AssetDatabase.LoadAssetAtPath<CropDatabase>(M3SceneAndAssetBuilder.CropDatabasePath);
+            if (cropDb == null)
+            {
+                errors.Add($"Missing CropDatabase asset at {M3SceneAndAssetBuilder.CropDatabasePath}");
+            }
+            else
+            {
+                if (itemDb != null)
+                {
+                    foreach (string err in cropDb.Validate(itemDb))
+                    {
+                        errors.Add($"CropDatabase: {err}");
+                    }
+                }
+
+                string[] requiredCrops = { "crop_carrot", "crop_tomato", "crop_strawberry" };
+                foreach (string cropId in requiredCrops)
+                {
+                    if (!cropDb.TryGetDefinition(cropId, out CropDefinition def))
+                    {
+                        errors.Add($"CropDatabase is missing required M3 crop '{cropId}'.");
+                    }
+                    else if (def.StageSprites == null || def.StageSprites.Length < 4 || def.StageSprites.Any(s => s == null))
+                    {
+                        errors.Add($"CropDefinition '{cropId}' must have 4 non-null stage sprites.");
+                    }
+                }
+            }
+
+            var farmManager = ValidateSceneComponent<FarmManager>(scene, errors);
+            var bed = ValidateSceneComponent<BedInteractable>(scene, errors);
+            var hudClock = ValidateSceneComponent<HudClockView>(scene, errors);
+            var tileHighlight = ValidateSceneComponent<TileHighlightView>(scene, errors);
+
+            if (farmManager != null && farmManager.CropDatabase == null)
+            {
+                errors.Add("FarmManager has null CropDatabase reference.");
+            }
+
+            int interactableLayer = LayerMask.NameToLayer("Interactable");
+            int obstaclesLayer = LayerMask.NameToLayer("Obstacles");
+
+            FarmPlot[] plots = UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsInactive.Include);
+            if (plots.Length < 9)
+            {
+                errors.Add($"Expected at least 9 FarmPlot instances in {scene.path}, found {plots.Length}.");
+            }
+
+            var seenCells = new HashSet<Vector2Int>();
+            foreach (FarmPlot plot in plots)
+            {
+                if (!seenCells.Add(plot.Cell))
+                {
+                    errors.Add($"Duplicate FarmPlot cell coordinate: {plot.Cell}");
+                }
+
+                if (plot.gameObject.layer != interactableLayer)
+                {
+                    errors.Add($"FarmPlot '{plot.name}' must be on Interactable layer.");
+                }
+
+                Collider2D col = plot.GetComponent<Collider2D>();
+                if (col == null || !col.isTrigger)
+                {
+                    errors.Add($"FarmPlot '{plot.name}' requires a trigger Collider2D.");
+                }
+
+                var serPlot = new SerializedObject(plot);
+                if (serPlot.FindProperty("m_SoilRenderer")?.objectReferenceValue == null ||
+                    serPlot.FindProperty("m_CropRenderer")?.objectReferenceValue == null)
+                {
+                    errors.Add($"FarmPlot '{plot.name}' is missing SoilRenderer or CropRenderer reference.");
+                }
+            }
+
+            if (bed != null)
+            {
+                if (bed.gameObject.layer != interactableLayer)
+                {
+                    errors.Add("BedInteractable must be on Interactable layer.");
+                }
+
+                Collider2D triggerCol = bed.GetComponent<Collider2D>();
+                if (triggerCol == null || !triggerCol.isTrigger)
+                {
+                    errors.Add("BedInteractable requires a trigger Collider2D.");
+                }
+
+                bool hasSolidBody = bed.GetComponentsInChildren<Collider2D>(true)
+                    .Any(c => c != triggerCol && !c.isTrigger && c.gameObject.layer == obstaclesLayer);
+                if (!hasSolidBody)
+                {
+                    errors.Add("BedInteractable requires a non-trigger child Collider2D on Obstacles layer.");
+                }
+            }
+
+            if (hudClock != null)
+            {
+                var serClock = new SerializedObject(hudClock);
+                if (serClock.FindProperty("m_ClockRoot")?.objectReferenceValue == null ||
+                    serClock.FindProperty("m_ClockLabel")?.objectReferenceValue == null)
+                {
+                    errors.Add("HudClockView is missing m_ClockRoot or m_ClockLabel.");
+                }
+            }
+
+            if (tileHighlight != null)
+            {
+                var serHl = new SerializedObject(tileHighlight);
+                if (serHl.FindProperty("m_Renderer")?.objectReferenceValue == null ||
+                    serHl.FindProperty("m_PlayerMotor")?.objectReferenceValue == null ||
+                    serHl.FindProperty("m_Interactor")?.objectReferenceValue == null ||
+                    serHl.FindProperty("m_ToolController")?.objectReferenceValue == null)
+                {
+                    errors.Add("TileHighlightView is missing one or more required serialized references.");
+                }
+            }
+
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] bootProps =
+                {
+                    "m_ClockConfig",
+                    "m_FarmManager",
+                    "m_BedInteractable",
+                    "m_HudClockView",
+                    "m_TileHighlightView"
+                };
+
+                foreach (string propName in bootProps)
+                {
+                    SerializedProperty prop = serBoot.FindProperty(propName);
+                    if (prop == null || prop.objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing M3 reference '{propName}'.");
+                    }
+                }
+            }
         }
 
         private static T ValidateSceneComponent<T>(Scene scene, List<string> errors) where T : Component

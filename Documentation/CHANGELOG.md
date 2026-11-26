@@ -40,3 +40,18 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 
 ### Fixed
 - Chuyển kiểm tra `EventSystem.current.IsPointerOverGameObject()` từ callback `InputAction.performed` sang `PlayerToolController.Update()` để hết cảnh báo frame-lag của Unity Input System.
+
+---
+
+## [0.4.0-m3] - 2026-11-26 — Milestone 3: Farming Vertical Slice
+### Added
+- Time & Sleep (`Scripts/Time/` & `Scripts/World/`): `GameClockConfig` (`06:00–24:00`, `180s/day`), `GameClock` (tạm dừng theo `GameStateService`), `BedInteractable` & `Prefabs/World/BedInteractable.prefab` (nghỉ ngơi sang 06:00 ngày mới, tick nông trại, respawn `ResourceNode` cạn, tự động lưu).
+- Crops & Coordinate Grid (`Scripts/Farming/` & `Scripts/World/`): `GridCoordinateService`, `CropDefinition`, `CropDatabase` (`ICropCatalog` / `InMemoryCropCatalog`), `CropPlotState` (`Empty -> Tilled -> Planted -> Growing -> Mature`), cùng 3 `CropDefinition` assets (`crop_carrot` 2d, `crop_tomato` 3d, `crop_strawberry` 4d) và `CropDatabase.asset`.
+- Farming Core & Scene Integration: `FarmingService`, `FarmPlot` (`IToolTarget` & `IInteractable`), `FarmManager`, `Prefabs/World/FarmPlot.prefab`, khu vườn 3x3 `FarmZone` (ô `(1,0)..(3,2)`) và `BedInteractable` tại `(1.55, 3.20)` trong `Game.unity`, cùng bảo vệ túi đầy & chống thu hoạch đúp (`QA-030`..`QA-035`).
+- Visuals, UI Feedback & Persistence: `HudClockView` (`Prefabs/UI/HudClock.prefab`), `TileHighlightView` (`WorldUI` layer), sprite sheets 32 PPU (`spr_farm_soil_sheet.png`, `spr_crops_sheet.png`, `spr_world_bed_prototype.png`, `spr_world_tile_highlight.png`), cập nhật `ToastFeedbackUI`, `PlayerToolController`, `GameSaveData`, `SaveService`, và `GameBootstrapper`.
+- Tooling & Tests: `M3SceneAndAssetBuilder.cs`, mở rộng `DreamIslandProjectSetup.cs` & `DreamIslandValidator.cs`, `M3DomainTests.cs` (6 EditMode tests) & `M3IntegrationTests.cs` (2 PlayMode tests).
+
+### Verified
+- `DreamIslandValidator`: Pass (0 errors).
+- EditMode Tests: `25/25` Passed (M1 + M2 + M3).
+- PlayMode Tests: `13/13` Passed (M1 + M2 + M3), `0` compiler warnings.

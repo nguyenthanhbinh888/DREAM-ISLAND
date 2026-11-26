@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DreamIsland.Farming;
 
 namespace DreamIsland.Save
 {
@@ -15,6 +16,20 @@ namespace DreamIsland.Save
     }
 
     /// <summary>
+    /// Serializable farm plot entry without any UnityEngine.Object references.
+    /// </summary>
+    [Serializable]
+    public struct CropPlotSaveData
+    {
+        public int cellX;
+        public int cellY;
+        public PlotStage stage;
+        public string cropId;
+        public int daysGrown;
+        public bool isWateredToday;
+    }
+
+    /// <summary>
     /// Root JSON DTO for DREAM ISLAND local saves (schemaVersion = 1).
     /// </summary>
     [Serializable]
@@ -27,6 +42,9 @@ namespace DreamIsland.Save
         public float playerPosX;
         public float playerPosY;
         public int selectedHotbarIndex;
+        public int currentDay = 1;
+        public float currentHour = 6f;
         public List<InventorySlotSaveData> inventorySlots = new List<InventorySlotSaveData>();
+        public List<CropPlotSaveData> cropPlots = new List<CropPlotSaveData>();
     }
 }

@@ -34,6 +34,10 @@ namespace DreamIsland.Editor
         public const string RockRubblePath = "Assets/_DreamIsland/Art/Environment/spr_world_rock_rubble_prototype.png";
         public const string UiSlotPath = "Assets/_DreamIsland/Art/UI/spr_ui_slot_prototype.png";
         public const string UiBagIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_bag_icon.png";
+        public const string FarmSoilSheetPath = "Assets/_DreamIsland/Art/Environment/spr_farm_soil_sheet.png";
+        public const string CropsSheetPath = "Assets/_DreamIsland/Art/Crops/spr_crops_sheet.png";
+        public const string BedSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_bed_prototype.png";
+        public const string TileHighlightPath = "Assets/_DreamIsland/Art/UI/spr_world_tile_highlight.png";
 
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
@@ -300,6 +304,36 @@ namespace DreamIsland.Editor
             ConfigureSingleSprite(RockRubblePath, new Vector2(0.5f, 0.125f), Vector4.zero);
             ConfigureSingleSprite(UiSlotPath, new Vector2(0.5f, 0.5f), new Vector4(6f, 6f, 6f, 6f));
             ConfigureSingleSprite(UiBagIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
+
+            // M3 farming, sleep bed & world tile highlight sprites
+            var soilSpecs = new (string name, int col)[]
+            {
+                ("soil_arable_border", 0),
+                ("soil_tilled_dry", 1),
+                ("soil_tilled_watered", 2),
+            };
+            var soilRects = soilSpecs.Select(s => CreateSpriteRect(
+                s.name,
+                new Rect(s.col * 32, 0, 32, 32),
+                new Vector2(0.5f, 0.5f))).ToList();
+            ConfigureMultipleSpriteSheet(FarmSoilSheetPath, soilRects);
+
+            string[] cropKeys = { "carrot", "tomato", "strawberry" };
+            var cropRects = new List<SpriteRect>(12);
+            for (int row = 0; row < cropKeys.Length; row++)
+            {
+                for (int stage = 0; stage < 4; stage++)
+                {
+                    cropRects.Add(CreateSpriteRect(
+                        $"crop_{cropKeys[row]}_{stage}",
+                        new Rect(stage * 32, (2 - row) * 32, 32, 32),
+                        new Vector2(0.5f, 0.15f)));
+                }
+            }
+            ConfigureMultipleSpriteSheet(CropsSheetPath, cropRects);
+
+            ConfigureSingleSprite(BedSpritePath, new Vector2(0.5f, 0.15f), Vector4.zero);
+            ConfigureSingleSprite(TileHighlightPath, new Vector2(0.5f, 0.5f), Vector4.zero);
 
             // Create Tile assets
             Directory.CreateDirectory(TilesFolder);

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50a16e0e26b90aa4d9d2221bffbb9ea8, type: 3}
+  m_Name: Crop_Tomato
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Farming.CropDefinition
+  m_CropId: crop_tomato
+  m_DisplayName: "C\xE0 chua"
+  m_SeedItemId: seed_tomato
+  m_HarvestItemId: crop_tomato
+  m_HarvestAmount: 1
+  m_GrowthDays: 3
+  m_RequiresDailyWater: 1
+  m_StageSprites:
+  - {fileID: -496032657, guid: ca3bdd5bde81ccf468c4899fb30c76ac, type: 3}
+  - {fileID: 1568463756, guid: ca3bdd5bde81ccf468c4899fb30c76ac, type: 3}
+  - {fileID: 741093545, guid: ca3bdd5bde81ccf468c4899fb30c76ac, type: 3}
+  - {fileID: -618889927, guid: ca3bdd5bde81ccf468c4899fb30c76ac, type: 3}

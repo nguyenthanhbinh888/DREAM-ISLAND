@@ -1,5 +1,6 @@
 using DreamIsland.Player;
 using DreamIsland.Save;
+using DreamIsland.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +8,7 @@ using UnityEngine.UI;
 namespace DreamIsland.UI
 {
     /// <summary>
-    /// Non-blocking HUD toast displaying crisp tool gathering gains, error feedback, and save notifications.
+    /// Non-blocking HUD toast displaying crisp tool gathering gains, error feedback, sleep, and save notifications.
     /// </summary>
     public sealed class ToastFeedbackUI : MonoBehaviour
     {
@@ -18,6 +19,7 @@ namespace DreamIsland.UI
         [SerializeField] private Image m_BackgroundImage;
         [SerializeField] private TMP_Text m_MessageLabel;
         [SerializeField] private PlayerToolController m_ToolController;
+        [SerializeField] private BedInteractable m_BedInteractable;
         [SerializeField] private float m_AutoHideSeconds = 2.4f;
 
         private SaveService _saveService;
@@ -41,11 +43,18 @@ namespace DreamIsland.UI
             Hide();
         }
 
-        public void SetDependencies(PlayerToolController toolController, SaveService saveService)
+        public void SetDependencies(
+            PlayerToolController toolController,
+            SaveService saveService,
+            BedInteractable bedInteractable = null)
         {
             UnbindEvents();
             m_ToolController = toolController;
             _saveService = saveService;
+            if (bedInteractable != null)
+            {
+                m_BedInteractable = bedInteractable;
+            }
             BindEvents();
         }
 
@@ -115,6 +124,12 @@ namespace DreamIsland.UI
                 m_ToolController.ToolFeedback += OnFeedback;
             }
 
+            if (m_BedInteractable != null)
+            {
+                m_BedInteractable.SleepFeedback -= OnFeedback;
+                m_BedInteractable.SleepFeedback += OnFeedback;
+            }
+
             if (_saveService != null)
             {
                 _saveService.SaveCompleted -= OnSaveOrLoadFeedback;
@@ -129,6 +144,11 @@ namespace DreamIsland.UI
             if (m_ToolController != null)
             {
                 m_ToolController.ToolFeedback -= OnFeedback;
+            }
+
+            if (m_BedInteractable != null)
+            {
+                m_BedInteractable.SleepFeedback -= OnFeedback;
             }
 
             if (_saveService != null)

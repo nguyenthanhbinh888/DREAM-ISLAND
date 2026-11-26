@@ -133,7 +133,13 @@ namespace DreamIsland.Player
             ToolType activeTool = ResolveEquippedTool();
             if (target == null)
             {
-                if (activeTool == ToolType.None)
+                if (activeTool == ToolType.Hoe ||
+                    activeTool == ToolType.WateringCan ||
+                    EquippedItemCategory == ItemCategory.Seed)
+                {
+                    ToolFeedback?.Invoke("Đất này không thể trồng trọt! Hãy tới khu vườn ở Home Cove.", false);
+                }
+                else if (activeTool == ToolType.None)
                 {
                     ToolFeedback?.Invoke("Hãy chọn công cụ trên Hotbar (phím 1–6).", false);
                 }
@@ -164,12 +170,6 @@ namespace DreamIsland.Player
             _lastToolUseTime = Time.unscaledTime;
 
             ToolType activeTool = ResolveEquippedTool();
-            if (activeTool == ToolType.None)
-            {
-                ToolFeedback?.Invoke($"Cần trang bị công cụ phù hợp cho {target.DisplayName}!", false);
-                return false;
-            }
-
             ToolInteractionResult result = target.ApplyTool(activeTool, gameObject);
             if (!string.IsNullOrEmpty(result.Message))
             {
@@ -179,20 +179,33 @@ namespace DreamIsland.Player
             return result.Succeeded;
         }
 
-        private ToolType ResolveEquippedTool()
+        public int EquippedSlotIndex => _inventory != null ? _inventory.SelectedHotbarIndex : -1;
+        public string EquippedItemId => TryGetEquippedDefinition(out ItemDefinition def) ? def.ItemId : string.Empty;
+        public ItemCategory EquippedItemCategory => TryGetEquippedDefinition(out ItemDefinition def) ? def.Category : ItemCategory.Resource;
+
+        private bool TryGetEquippedDefinition(out ItemDefinition definition)
         {
             if (_inventory == null || _itemDatabase == null)
             {
-                return ToolType.None;
+                definition = null;
+                return false;
             }
 
             InventorySlotState slot = _inventory.SelectedHotbarSlot;
-            if (slot.IsEmpty || !_itemDatabase.TryGetDefinition(slot.ItemId, out ItemDefinition def))
+            if (slot.IsEmpty || !_itemDatabase.TryGetDefinition(slot.ItemId, out definition))
             {
-                return ToolType.None;
+                definition = null;
+                return false;
             }
 
-            return def.Category == ItemCategory.Tool ? def.ToolType : ToolType.None;
+            return true;
+        }
+
+        private ToolType ResolveEquippedTool()
+        {
+            return TryGetEquippedDefinition(out ItemDefinition def) && def.Category == ItemCategory.Tool
+                ? def.ToolType
+                : ToolType.None;
         }
 
         private void HandleHotbarSlotSelected(int hotbarIndex)
