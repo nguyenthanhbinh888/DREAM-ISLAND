@@ -36,7 +36,44 @@ namespace DreamIsland.Player
 
         public void SetGameStateService(GameStateService gameStateService)
         {
+            if (_gameStateService != null)
+            {
+                _gameStateService.StateChanged -= OnGameStateChanged;
+            }
+
             _gameStateService = gameStateService;
+            if (_gameStateService != null)
+            {
+                _gameStateService.StateChanged += OnGameStateChanged;
+                ApplyGameplayInputLockState();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_gameStateService != null)
+            {
+                _gameStateService.StateChanged -= OnGameStateChanged;
+            }
+        }
+
+        private void OnGameStateChanged(GameState _, GameState __)
+        {
+            ApplyGameplayInputLockState();
+        }
+
+        private void ApplyGameplayInputLockState()
+        {
+            if (_gameStateService == null || _gameStateService.IsGameplayInputAllowed)
+            {
+                return;
+            }
+
+            CurrentMoveInput = Vector2.zero;
+            if (_rigidbody != null)
+            {
+                _rigidbody.linearVelocity = Vector2.zero;
+            }
         }
 
         public void SetMoveSpeed(float speed)
