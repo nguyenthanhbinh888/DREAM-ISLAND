@@ -28,6 +28,12 @@ namespace DreamIsland.Editor
         private const string TreePath = "Assets/_DreamIsland/Art/Environment/spr_world_tree_prototype.png";
         private const string SignpostPath = "Assets/_DreamIsland/Art/Environment/spr_world_signpost_prototype.png";
         private const string UiPanelPath = "Assets/_DreamIsland/Art/UI/spr_ui_panel_prototype.png";
+        public const string ItemsSheetPath = "Assets/_DreamIsland/Art/Items/spr_items_m2_sheet.png";
+        public const string TreeStumpPath = "Assets/_DreamIsland/Art/Environment/spr_world_tree_stump_prototype.png";
+        public const string RockNodePath = "Assets/_DreamIsland/Art/Environment/spr_world_rock_node_prototype.png";
+        public const string RockRubblePath = "Assets/_DreamIsland/Art/Environment/spr_world_rock_rubble_prototype.png";
+        public const string UiSlotPath = "Assets/_DreamIsland/Art/UI/spr_ui_slot_prototype.png";
+        public const string UiBagIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_bag_icon.png";
 
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
@@ -265,6 +271,35 @@ namespace DreamIsland.Editor
             ConfigureSingleSprite(TreePath, new Vector2(0.5f, 0.125f), Vector4.zero);
             ConfigureSingleSprite(SignpostPath, new Vector2(0.5f, 0.125f), Vector4.zero);
             ConfigureSingleSprite(UiPanelPath, new Vector2(0.5f, 0.5f), new Vector4(12f, 12f, 12f, 12f));
+
+            // M2 items sheet (128x96 = 4 cols x 3 rows of 32x32 icons)
+            var itemIconNames = new (string name, int col, int rowFromTop)[]
+            {
+                ("icon_tool_axe", 0, 0),
+                ("icon_tool_pickaxe", 1, 0),
+                ("icon_tool_hoe", 2, 0),
+                ("icon_tool_watering_can", 3, 0),
+                ("icon_res_wood", 0, 1),
+                ("icon_res_stone", 1, 1),
+                ("icon_seed_carrot", 2, 1),
+                ("icon_seed_tomato", 3, 1),
+                ("icon_seed_strawberry", 0, 2),
+                ("icon_crop_carrot", 1, 2),
+                ("icon_crop_tomato", 2, 2),
+                ("icon_crop_strawberry", 3, 2)
+            };
+
+            var itemRects = itemIconNames.Select(icon => CreateSpriteRect(
+                icon.name,
+                new Rect(icon.col * 32, (2 - icon.rowFromTop) * 32, 32, 32),
+                new Vector2(0.5f, 0.5f))).ToList();
+            ConfigureMultipleSpriteSheet(ItemsSheetPath, itemRects);
+
+            ConfigureSingleSprite(TreeStumpPath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            ConfigureSingleSprite(RockNodePath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            ConfigureSingleSprite(RockRubblePath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            ConfigureSingleSprite(UiSlotPath, new Vector2(0.5f, 0.5f), new Vector4(6f, 6f, 6f, 6f));
+            ConfigureSingleSprite(UiBagIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
 
             // Create Tile assets
             Directory.CreateDirectory(TilesFolder);

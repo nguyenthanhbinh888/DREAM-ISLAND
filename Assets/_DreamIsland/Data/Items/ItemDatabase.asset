@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fa8874507562b64e8a3a4ecd1281c03, type: 3}
+  m_Name: ItemDatabase
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Inventory.ItemDatabase
+  m_Items:
+  - {fileID: 11400000, guid: d34135f2da3c05b4c83bec71b4e6dc09, type: 2}
+  - {fileID: 11400000, guid: 1f352db10ea72cc43a179f6fea68a81e, type: 2}
+  - {fileID: 11400000, guid: 952f7620a2065894b8a7b4ae820e1274, type: 2}
+  - {fileID: 11400000, guid: 6454c0fbf19c0ca44bcd370da0709260, type: 2}
+  - {fileID: 11400000, guid: 754ae52b86db0b642a3ebe9744403cda, type: 2}
+  - {fileID: 11400000, guid: d5716902306280742ade3cf7b69abf01, type: 2}
+  - {fileID: 11400000, guid: 38b010e42e69c9648bdd65344f96d925, type: 2}
+  - {fileID: 11400000, guid: a046fc02d6b3b8f4ab4a4d6d04ab3fd0, type: 2}
+  - {fileID: 11400000, guid: 4ad22694c3580b544b3755e92e9ab2a5, type: 2}
+  - {fileID: 11400000, guid: 5b3277759e8ed32468b21f8731d45413, type: 2}
+  - {fileID: 11400000, guid: e00e911cfb695f348ae72c9b86395236, type: 2}
+  - {fileID: 11400000, guid: 408f70dd4b090ea48a5ecec48e4edb0e, type: 2}

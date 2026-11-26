@@ -95,44 +95,20 @@ namespace DreamIsland.Interaction
             Vector2 origin = transform.position;
             Vector2 facing = m_Motor != null ? m_Motor.FacingDirection : Vector2.down;
 
-            _overlapResults.Clear();
-            _discoveredInteractables.Clear();
-            _candidates.Clear();
-
-            Physics2D.OverlapCircle(origin, m_InteractRange, _interactableFilter, _overlapResults);
-
-            for (int i = 0; i < _overlapResults.Count; i++)
-            {
-                Collider2D col = _overlapResults[i];
-                if (col == null || col.gameObject == gameObject)
-                {
-                    continue;
-                }
-
-                IInteractable interactable = col.GetComponentInParent<IInteractable>();
-                if (interactable == null || _discoveredInteractables.Contains(interactable))
-                {
-                    continue;
-                }
-
-                Transform targetTransform = interactable.InteractionTransform != null
-                    ? interactable.InteractionTransform
-                    : col.transform;
-                Vector2 targetPos = targetTransform.position;
-
-                bool clearSight = HasClearLineOfSight(origin, targetPos, targetTransform);
-                int idx = _discoveredInteractables.Count;
-                _discoveredInteractables.Add(interactable);
-                _candidates.Add(new InteractionCandidate(idx, targetPos, interactable.Priority, clearSight));
-            }
-
-            int bestIndex = InteractionTargetSelector.SelectBestCandidateIndex(
+            IInteractable best = WorldTargetQuery.FindBestTarget(
                 origin,
                 facing,
                 m_InteractRange,
-                _candidates);
+                _interactableFilter,
+                m_ObstacleLayerMask,
+                gameObject,
+                _overlapResults,
+                _discoveredInteractables,
+                _candidates,
+                t => t.InteractionTransform,
+                t => t.Priority);
 
-            SetCurrentTarget(bestIndex >= 0 ? _discoveredInteractables[bestIndex] : null);
+            SetCurrentTarget(best);
         }
 
         public bool TryInteract()
@@ -180,22 +156,6 @@ namespace DreamIsland.Interaction
         private void HandleInteractPressed()
         {
             TryInteract();
-        }
-
-        private bool HasClearLineOfSight(Vector2 origin, Vector2 targetPos, Transform targetRoot)
-        {
-            if (m_ObstacleLayerMask == 0)
-            {
-                return true;
-            }
-
-            RaycastHit2D hit = Physics2D.Linecast(origin, targetPos, m_ObstacleLayerMask);
-            if (hit.collider == null)
-            {
-                return true;
-            }
-
-            return hit.collider.transform == targetRoot || hit.collider.transform.IsChildOf(targetRoot);
         }
 
         private void SetCurrentTarget(IInteractable next)

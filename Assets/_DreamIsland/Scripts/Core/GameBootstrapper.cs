@@ -1,15 +1,19 @@
 using DreamIsland.Interaction;
+using DreamIsland.Inventory;
 using DreamIsland.Player;
+using DreamIsland.Save;
 using DreamIsland.UI;
+using DreamIsland.World;
 using UnityEngine;
 
 namespace DreamIsland.Core
 {
     /// <summary>
-    /// Scene composition root wiring GameStateService, player controllers, camera, and HUD/Pause UI.
+    /// Scene composition root wiring GameStateService, Inventory/Save services, player controllers, camera, and UI.
     /// </summary>
     public sealed class GameBootstrapper : MonoBehaviour
     {
+        [Header("M1 Core References")]
         [SerializeField] private PlayerInputController m_PlayerInput;
         [SerializeField] private PlayerMotor2D m_PlayerMotor;
         [SerializeField] private PlayerInteractor m_PlayerInteractor;
@@ -19,46 +23,38 @@ namespace DreamIsland.Core
         [SerializeField] private MessageBannerUI m_MessageBannerUI;
         [SerializeField] private PausePanelUI m_PausePanelUI;
 
+        [Header("M2 Inventory, Tools & Save References")]
+        [SerializeField] private ItemDatabase m_ItemDatabase;
+        [SerializeField] private PlayerToolController m_PlayerToolController;
+        [SerializeField] private HotbarUI m_HotbarUI;
+        [SerializeField] private InventoryPanelUI m_InventoryPanelUI;
+        [SerializeField] private ToastFeedbackUI m_ToastFeedbackUI;
+
+        private ISaveRepository _saveRepositoryOverride;
+
         public GameStateService GameStateService { get; private set; }
+        public ItemDatabase ItemDatabase => m_ItemDatabase;
+        public InventoryService InventoryService { get; private set; }
+        public SaveService SaveService { get; private set; }
 
         private void Awake()
         {
             GameStateService = new GameStateService(GameState.Playing, controlTimeScale: true);
 
-            if (m_PlayerInput != null)
-            {
-                m_PlayerInput.SetGameStateService(GameStateService);
-            }
+            IItemCatalog catalog = m_ItemDatabase != null
+                ? (IItemCatalog)m_ItemDatabase
+                : new InMemoryItemCatalog();
+            InventoryService = new InventoryService(catalog, slotCount: 24, hotbarSize: 6);
+            GrantStarterKit();
 
-            if (m_PlayerMotor != null)
-            {
-                m_PlayerMotor.SetGameStateService(GameStateService);
-            }
+            ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository();
+            SaveService = new SaveService(
+                repo,
+                InventoryService,
+                GetPlayerPosition,
+                SetPlayerPosition);
 
-            if (m_PlayerInteractor != null)
-            {
-                m_PlayerInteractor.SetGameStateService(GameStateService);
-            }
-
-            if (m_CameraFollow != null && m_PlayerMotor != null)
-            {
-                m_CameraFollow.Configure(m_PlayerMotor.transform, m_IslandBounds);
-            }
-
-            if (m_InteractionPromptUI != null)
-            {
-                m_InteractionPromptUI.SetGameStateService(GameStateService);
-            }
-
-            if (m_MessageBannerUI != null)
-            {
-                m_MessageBannerUI.SetGameStateService(GameStateService);
-            }
-
-            if (m_PausePanelUI != null)
-            {
-                m_PausePanelUI.SetGameStateService(GameStateService);
-            }
+            WireDependencies();
         }
 
         private void OnEnable()
@@ -67,6 +63,8 @@ namespace DreamIsland.Core
             {
                 m_PlayerInput.PauseOrClosePressed -= HandlePauseOrClosePressed;
                 m_PlayerInput.PauseOrClosePressed += HandlePauseOrClosePressed;
+                m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
+                m_PlayerInput.ToggleInventoryPressed += HandleToggleInventoryPressed;
             }
         }
 
@@ -75,12 +73,27 @@ namespace DreamIsland.Core
             if (m_PlayerInput != null)
             {
                 m_PlayerInput.PauseOrClosePressed -= HandlePauseOrClosePressed;
+                m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
             }
         }
 
         private void OnDestroy()
         {
             Time.timeScale = 1f;
+        }
+
+        public void OverrideSaveRepository(ISaveRepository repository)
+        {
+            _saveRepositoryOverride = repository;
+            if (InventoryService != null && repository != null)
+            {
+                SaveService = new SaveService(
+                    repository,
+                    InventoryService,
+                    GetPlayerPosition,
+                    SetPlayerPosition);
+                WireUiServices();
+            }
         }
 
         public void ConfigureReferences(
@@ -103,8 +116,130 @@ namespace DreamIsland.Core
             m_PausePanelUI = pausePanelUI;
         }
 
+        public void ConfigureM2References(
+            ItemDatabase itemDatabase,
+            PlayerToolController playerToolController,
+            HotbarUI hotbarUI,
+            InventoryPanelUI inventoryPanelUI,
+            ToastFeedbackUI toastFeedbackUI)
+        {
+            m_ItemDatabase = itemDatabase;
+            m_PlayerToolController = playerToolController;
+            m_HotbarUI = hotbarUI;
+            m_InventoryPanelUI = inventoryPanelUI;
+            m_ToastFeedbackUI = toastFeedbackUI;
+        }
+
+        private void WireDependencies()
+        {
+            m_PlayerInput?.SetGameStateService(GameStateService);
+            m_PlayerMotor?.SetGameStateService(GameStateService);
+            m_PlayerInteractor?.SetGameStateService(GameStateService);
+            m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
+
+            if (m_CameraFollow != null && m_PlayerMotor != null)
+            {
+                m_CameraFollow.Configure(m_PlayerMotor.transform, m_IslandBounds);
+            }
+
+            ResourceNode[] nodes = FindObjectsByType<ResourceNode>(FindObjectsInactive.Include);
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                if (nodes[i] != null)
+                {
+                    nodes[i].SetDependencies(InventoryService, m_ItemDatabase);
+                }
+            }
+
+            WireUiServices();
+        }
+
+        private void WireUiServices()
+        {
+            m_InteractionPromptUI?.SetGameStateService(GameStateService);
+            m_MessageBannerUI?.SetGameStateService(GameStateService);
+
+            if (m_PausePanelUI != null)
+            {
+                m_PausePanelUI.SetGameStateService(GameStateService);
+                m_PausePanelUI.SetSaveService(SaveService);
+            }
+
+            m_HotbarUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService, m_InventoryPanelUI);
+            m_InventoryPanelUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService);
+            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService);
+        }
+
+        private void GrantStarterKit()
+        {
+            if (m_ItemDatabase == null || InventoryService == null)
+            {
+                return;
+            }
+
+            // GDD / DEC-007 starter tools + initial carrot seeds
+            string[] starterIds = { "tool_axe", "tool_pickaxe", "tool_hoe", "tool_watering_can" };
+            for (int i = 0; i < starterIds.Length; i++)
+            {
+                if (m_ItemDatabase.ContainsItem(starterIds[i]))
+                {
+                    InventoryService.AddItem(starterIds[i], 1);
+                }
+            }
+
+            if (m_ItemDatabase.ContainsItem("seed_carrot"))
+            {
+                InventoryService.AddItem("seed_carrot", 3);
+            }
+        }
+
+        private Vector2 GetPlayerPosition()
+        {
+            if (m_PlayerMotor == null)
+            {
+                return Vector2.zero;
+            }
+
+            Rigidbody2D rb = m_PlayerMotor.GetComponent<Rigidbody2D>();
+            return rb != null ? rb.position : (Vector2)m_PlayerMotor.transform.position;
+        }
+
+        private void SetPlayerPosition(Vector2 position)
+        {
+            if (m_PlayerMotor == null)
+            {
+                return;
+            }
+
+            Rigidbody2D rb = m_PlayerMotor.GetComponent<Rigidbody2D>();
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector2.zero;
+                rb.position = position;
+            }
+
+            m_PlayerMotor.transform.position = new Vector3(position.x, position.y, m_PlayerMotor.transform.position.z);
+            Physics2D.SyncTransforms();
+        }
+
+        private void HandleToggleInventoryPressed()
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
+            {
+                return;
+            }
+
+            m_InventoryPanelUI?.Toggle();
+        }
+
         private void HandlePauseOrClosePressed()
         {
+            if (m_InventoryPanelUI != null && m_InventoryPanelUI.IsOpen)
+            {
+                m_InventoryPanelUI.Close();
+                return;
+            }
+
             GameStateService?.TogglePause();
         }
     }

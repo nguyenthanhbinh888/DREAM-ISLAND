@@ -24,6 +24,10 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | Island Tree (M1) | `Assets/_DreamIsland/Art/Environment/spr_world_tree_prototype.png` | 64x64 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
 | Wooden Signpost (M1) | `Assets/_DreamIsland/Art/Environment/spr_world_signpost_prototype.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
 | Cozy UI Panel 9-Slice (M1) | `Assets/_DreamIsland/Art/UI/spr_ui_panel_prototype.png` | 48x48 (9-slice 12px) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.2/M7.4 |
+| M2 Item & Tool Icons Sheet | `Assets/_DreamIsland/Art/Items/spr_items_m2_sheet.png` | 128x96 (4x3 @ 32x32, 32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Tree Stump (M2) | `Assets/_DreamIsland/Art/Environment/spr_world_tree_stump_prototype.png` | 64x64 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Rock Node & Rubble (M2) | `Assets/_DreamIsland/Art/Environment/spr_world_rock_node_prototype.png`, `spr_world_rock_rubble_prototype.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| UI Slot & Bag Icon (M2) | `Assets/_DreamIsland/Art/UI/spr_ui_slot_prototype.png`, `spr_ui_bag_icon.png` | 32x32 (9-slice 6px / icon) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.2/M7.4 |
 
 ---
 

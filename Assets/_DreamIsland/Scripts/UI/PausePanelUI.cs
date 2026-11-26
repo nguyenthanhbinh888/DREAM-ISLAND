@@ -1,27 +1,43 @@
 using DreamIsland.Core;
+using DreamIsland.Save;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace DreamIsland.UI
 {
     /// <summary>
-    /// Controls the basic Pause UI panel synchronized with GameStateService.
+    /// Controls the Pause UI panel synchronized with GameStateService and manual Save/Load triggers.
     /// </summary>
     public sealed class PausePanelUI : MonoBehaviour
     {
         [SerializeField] private GameObject m_PanelRoot;
         [SerializeField] private Button m_ResumeButton;
+        [SerializeField] private Button m_SaveButton;
+        [SerializeField] private Button m_LoadButton;
         [SerializeField] private Button m_QuitButton;
 
         private GameStateService _gameStateService;
+        private SaveService _saveService;
 
         public bool IsOpen => m_PanelRoot != null && m_PanelRoot.activeSelf;
 
         public void Configure(GameObject panelRoot, Button resumeButton, Button quitButton)
         {
+            Configure(panelRoot, resumeButton, null, null, quitButton);
+        }
+
+        public void Configure(
+            GameObject panelRoot,
+            Button resumeButton,
+            Button saveButton,
+            Button loadButton,
+            Button quitButton)
+        {
             UnbindButtons();
             m_PanelRoot = panelRoot;
             m_ResumeButton = resumeButton;
+            m_SaveButton = saveButton;
+            m_LoadButton = loadButton;
             m_QuitButton = quitButton;
             BindButtons();
             RefreshView();
@@ -41,6 +57,12 @@ namespace DreamIsland.UI
                 _gameStateService.StateChanged += OnGameStateChanged;
             }
 
+            RefreshView();
+        }
+
+        public void SetSaveService(SaveService saveService)
+        {
+            _saveService = saveService;
             RefreshView();
         }
 
@@ -67,29 +89,32 @@ namespace DreamIsland.UI
 
         private void BindButtons()
         {
-            if (m_ResumeButton != null)
-            {
-                m_ResumeButton.onClick.RemoveListener(OnResumeClicked);
-                m_ResumeButton.onClick.AddListener(OnResumeClicked);
-            }
-
-            if (m_QuitButton != null)
-            {
-                m_QuitButton.onClick.RemoveListener(OnQuitClicked);
-                m_QuitButton.onClick.AddListener(OnQuitClicked);
-            }
+            BindButton(m_ResumeButton, OnResumeClicked);
+            BindButton(m_SaveButton, OnSaveClicked);
+            BindButton(m_LoadButton, OnLoadClicked);
+            BindButton(m_QuitButton, OnQuitClicked);
         }
 
         private void UnbindButtons()
         {
-            if (m_ResumeButton != null)
-            {
-                m_ResumeButton.onClick.RemoveListener(OnResumeClicked);
-            }
+            UnbindButton(m_ResumeButton, OnResumeClicked);
+            UnbindButton(m_SaveButton, OnSaveClicked);
+            UnbindButton(m_LoadButton, OnLoadClicked);
+            UnbindButton(m_QuitButton, OnQuitClicked);
+        }
 
-            if (m_QuitButton != null)
+        private static void BindButton(Button button, UnityEngine.Events.UnityAction handler)
+        {
+            if (button == null) return;
+            button.onClick.RemoveListener(handler);
+            button.onClick.AddListener(handler);
+        }
+
+        private static void UnbindButton(Button button, UnityEngine.Events.UnityAction handler)
+        {
+            if (button != null)
             {
-                m_QuitButton.onClick.RemoveListener(OnQuitClicked);
+                button.onClick.RemoveListener(handler);
             }
         }
 
@@ -107,11 +132,39 @@ namespace DreamIsland.UI
 
             bool paused = _gameStateService != null && _gameStateService.CurrentState == GameState.Paused;
             m_PanelRoot.SetActive(paused);
+
+            if (m_SaveButton != null)
+            {
+                m_SaveButton.interactable = _saveService != null;
+            }
+
+            if (m_LoadButton != null)
+            {
+                m_LoadButton.interactable = _saveService != null && _saveService.HasSaveFile;
+            }
         }
 
         private void OnResumeClicked()
         {
             _gameStateService?.SetState(GameState.Playing);
+        }
+
+        private void OnSaveClicked()
+        {
+            _saveService?.SaveGame(out _);
+            RefreshView();
+        }
+
+        private void OnLoadClicked()
+        {
+            if (_saveService != null && _saveService.LoadGame(out _))
+            {
+                _gameStateService?.SetState(GameState.Playing);
+            }
+            else
+            {
+                RefreshView();
+            }
         }
 
         private void OnQuitClicked()

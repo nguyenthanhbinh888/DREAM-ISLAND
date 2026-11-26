@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using DreamIsland.Core;
 using DreamIsland.Interaction;
+using DreamIsland.Inventory;
 using DreamIsland.Player;
 using DreamIsland.UI;
+using DreamIsland.World;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -166,14 +168,20 @@ namespace DreamIsland.Editor
             var inputCtrl = ValidateSceneComponent<PlayerInputController>(scene, errors);
             ValidateSceneComponent<PlayerAnimator>(scene, errors);
             var interactor = ValidateSceneComponent<PlayerInteractor>(scene, errors);
+            var toolCtrl = ValidateSceneComponent<PlayerToolController>(scene, errors);
             var camFollow = ValidateSceneComponent<CameraFollow2D>(scene, errors);
             ValidateSceneComponent<IslandBounds2D>(scene, errors);
             ValidateSceneComponent<InteractionPromptUI>(scene, errors);
             ValidateSceneComponent<MessageBannerUI>(scene, errors);
             ValidateSceneComponent<PausePanelUI>(scene, errors);
+            ValidateSceneComponent<HotbarUI>(scene, errors);
+            ValidateSceneComponent<InventoryPanelUI>(scene, errors);
+            ValidateSceneComponent<ToastFeedbackUI>(scene, errors);
             ValidateSceneComponent<SignpostInteractable>(scene, errors);
             ValidateSceneComponent<EventSystem>(scene, errors);
             var uiModule = ValidateSceneComponent<InputSystemUIInputModule>(scene, errors);
+
+            ValidateM2DatabaseAndSceneNodes(scene, toolCtrl, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -238,6 +246,92 @@ namespace DreamIsland.Editor
                     }
                 }
             }
+        }
+
+        private static void ValidateM2DatabaseAndSceneNodes(Scene scene, PlayerToolController toolCtrl, List<string> errors)
+        {
+            ItemDatabase db = AssetDatabase.LoadAssetAtPath<ItemDatabase>(M2SceneAndAssetBuilder.ItemDatabasePath);
+            if (db == null)
+            {
+                errors.Add($"Missing ItemDatabase asset at {M2SceneAndAssetBuilder.ItemDatabasePath}");
+                return;
+            }
+
+            errors.AddRange(db.Validate());
+
+            string[] requiredItemIds =
+            {
+                "tool_axe", "tool_pickaxe", "tool_hoe", "tool_watering_can",
+                "res_wood", "res_stone",
+                "seed_carrot", "seed_tomato", "seed_strawberry",
+                "crop_carrot", "crop_tomato", "crop_strawberry"
+            };
+            foreach (string id in requiredItemIds)
+            {
+                if (!db.ContainsItem(id))
+                {
+                    errors.Add($"ItemDatabase is missing required item '{id}'.");
+                }
+            }
+
+            var bootstrapper = UnityEngine.Object.FindAnyObjectByType<GameBootstrapper>(FindObjectsInactive.Include);
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] requiredBootProps =
+                {
+                    "m_ItemDatabase",
+                    "m_PlayerToolController",
+                    "m_HotbarUI",
+                    "m_InventoryPanelUI",
+                    "m_ToastFeedbackUI"
+                };
+                foreach (string prop in requiredBootProps)
+                {
+                    if (serBoot.FindProperty(prop).objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing M2 serialized reference '{prop}'.");
+                    }
+                }
+            }
+
+            if (toolCtrl != null)
+            {
+                var serTool = new SerializedObject(toolCtrl);
+                if (serTool.FindProperty("m_Motor").objectReferenceValue == null ||
+                    serTool.FindProperty("m_InputController").objectReferenceValue == null)
+                {
+                    errors.Add("PlayerToolController has unassigned serialized references.");
+                }
+            }
+
+            var nodes = UnityEngine.Object.FindObjectsByType<ResourceNode>(FindObjectsInactive.Include);
+            var seenNodeIds = new HashSet<string>(StringComparer.Ordinal);
+            bool hasAxeNode = false;
+            bool hasPickaxeNode = false;
+
+            foreach (ResourceNode node in nodes)
+            {
+                if (string.IsNullOrWhiteSpace(node.NodeId))
+                {
+                    errors.Add($"ResourceNode '{node.name}' has empty NodeId.");
+                }
+                else if (!seenNodeIds.Add(node.NodeId))
+                {
+                    errors.Add($"Duplicate ResourceNode NodeId '{node.NodeId}'.");
+                }
+
+                if (!db.ContainsItem(node.DropItemId))
+                {
+                    errors.Add($"ResourceNode '{node.name}' references missing DropItemId '{node.DropItemId}'.");
+                }
+
+                if (node.RequiredTool == ToolType.Axe) hasAxeNode = true;
+                if (node.RequiredTool == ToolType.Pickaxe) hasPickaxeNode = true;
+            }
+
+            if (!hasAxeNode) errors.Add($"Scene {scene.path} has no Axe-harvestable ResourceNode.");
+            if (!hasPickaxeNode) errors.Add($"Scene {scene.path} has no Pickaxe-harvestable ResourceNode.");
         }
 
         private static T ValidateSceneComponent<T>(Scene scene, List<string> errors) where T : Component

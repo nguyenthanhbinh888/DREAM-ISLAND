@@ -26,23 +26,23 @@ namespace DreamIsland.Editor
     /// </summary>
     public static class M1SceneAndPrefabBuilder
     {
-        private const string PlayerSheetPath = "Assets/_DreamIsland/Art/Characters/spr_char_player_prototype.png";
-        private const string SignpostSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_signpost_prototype.png";
-        private const string TreeSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_tree_prototype.png";
-        private const string CottageSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_cottage_prototype.png";
-        private const string UiPanelSpritePath = "Assets/_DreamIsland/Art/UI/spr_ui_panel_prototype.png";
-        private const string InputActionsPath = "Assets/_DreamIsland/Settings/DreamIslandInput.inputactions";
+        public const string PlayerSheetPath = "Assets/_DreamIsland/Art/Characters/spr_char_player_prototype.png";
+        public const string SignpostSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_signpost_prototype.png";
+        public const string TreeSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_tree_prototype.png";
+        public const string CottageSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_cottage_prototype.png";
+        public const string UiPanelSpritePath = "Assets/_DreamIsland/Art/UI/spr_ui_panel_prototype.png";
+        public const string InputActionsPath = "Assets/_DreamIsland/Settings/DreamIslandInput.inputactions";
 
         private const string AnimFolder = "Assets/_DreamIsland/Animations/Player";
         private const string AnimatorControllerPath = AnimFolder + "/PlayerAnimator.controller";
 
-        private const string PlayerPrefabPath = "Assets/_DreamIsland/Prefabs/Characters/Player.prefab";
-        private const string SignpostPrefabPath = "Assets/_DreamIsland/Prefabs/World/Signpost.prefab";
-        private const string TreePrefabPath = "Assets/_DreamIsland/Prefabs/World/TreeProp.prefab";
-        private const string CottagePrefabPath = "Assets/_DreamIsland/Prefabs/World/CottageProp.prefab";
-        private const string PromptPrefabPath = "Assets/_DreamIsland/Prefabs/UI/InteractionPrompt.prefab";
-        private const string BannerPrefabPath = "Assets/_DreamIsland/Prefabs/UI/MessageBanner.prefab";
-        private const string PausePrefabPath = "Assets/_DreamIsland/Prefabs/UI/PausePanel.prefab";
+        public const string PlayerPrefabPath = "Assets/_DreamIsland/Prefabs/Characters/Player.prefab";
+        public const string SignpostPrefabPath = "Assets/_DreamIsland/Prefabs/World/Signpost.prefab";
+        public const string TreePrefabPath = "Assets/_DreamIsland/Prefabs/World/TreeProp.prefab";
+        public const string CottagePrefabPath = "Assets/_DreamIsland/Prefabs/World/CottageProp.prefab";
+        public const string PromptPrefabPath = "Assets/_DreamIsland/Prefabs/UI/InteractionPrompt.prefab";
+        public const string BannerPrefabPath = "Assets/_DreamIsland/Prefabs/UI/MessageBanner.prefab";
+        public const string PausePrefabPath = "Assets/_DreamIsland/Prefabs/UI/PausePanel.prefab";
 
         [MenuItem("Tools/DreamIsland/Build/Build M1 Animations, Prefabs & Game Scene")]
         public static void ExecuteMenu()
@@ -92,7 +92,7 @@ namespace DreamIsland.Editor
             AssetDatabase.Refresh();
         }
 
-        private static AnimatorController BuildPlayerAnimations()
+        internal static AnimatorController BuildPlayerAnimations()
         {
             Directory.CreateDirectory(AnimFolder);
 
@@ -218,7 +218,7 @@ namespace DreamIsland.Editor
             return tree;
         }
 
-        private static GameObject BuildPlayerPrefab(AnimatorController controller)
+        internal static GameObject BuildPlayerPrefab(AnimatorController controller)
         {
             EnsureParentDirectory(PlayerPrefabPath);
 
@@ -272,12 +272,22 @@ namespace DreamIsland.Editor
             interSer.FindProperty("m_InputController").objectReferenceValue = inputCtrl;
             interSer.ApplyModifiedPropertiesWithoutUndo();
 
+            var toolCtrl = root.AddComponent<PlayerToolController>();
+            var toolSer = new SerializedObject(toolCtrl);
+            toolSer.FindProperty("m_ToolRange").floatValue = 1.75f;
+            toolSer.FindProperty("m_ToolUseCooldown").floatValue = 0.20f;
+            toolSer.FindProperty("m_TargetLayerMask").intValue = LayerMask.GetMask("Interactable");
+            toolSer.FindProperty("m_ObstacleLayerMask").intValue = LayerMask.GetMask("Obstacles");
+            toolSer.FindProperty("m_Motor").objectReferenceValue = motor;
+            toolSer.FindProperty("m_InputController").objectReferenceValue = inputCtrl;
+            toolSer.ApplyModifiedPropertiesWithoutUndo();
+
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             return prefab;
         }
 
-        private static GameObject BuildSignpostPrefab()
+        internal static GameObject BuildSignpostPrefab()
         {
             EnsureParentDirectory(SignpostPrefabPath);
 
@@ -313,7 +323,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static GameObject BuildTreePrefab()
+        internal static GameObject BuildTreePrefab()
         {
             EnsureParentDirectory(TreePrefabPath);
 
@@ -333,7 +343,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static GameObject BuildCottagePrefab()
+        internal static GameObject BuildCottagePrefab()
         {
             EnsureParentDirectory(CottagePrefabPath);
 
@@ -353,7 +363,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static GameObject BuildInteractionPromptPrefab()
+        internal static GameObject BuildInteractionPromptPrefab()
         {
             EnsureParentDirectory(PromptPrefabPath);
 
@@ -362,11 +372,11 @@ namespace DreamIsland.Editor
             rootRect.anchorMin = new Vector2(0.5f, 0f);
             rootRect.anchorMax = new Vector2(0.5f, 0f);
             rootRect.pivot = new Vector2(0.5f, 0f);
-            rootRect.anchoredPosition = new Vector2(0f, 36f);
-            rootRect.sizeDelta = new Vector2(360f, 54f);
+            rootRect.anchoredPosition = new Vector2(0f, 118f);
+            rootRect.sizeDelta = new Vector2(460f, 52f);
 
-            var panelGo = CreatePanelVisual(root.transform, "PromptBox", Vector2.zero, new Vector2(360f, 54f), true);
-            TMP_Text label = CreateTmpText(panelGo.transform, "PromptLabel", "[E] Tương tác", 22, FontStyles.Bold);
+            var panelGo = CreatePanelVisual(root.transform, "PromptBox", Vector2.zero, new Vector2(460f, 52f), true);
+            TMP_Text label = CreateTmpText(panelGo.transform, "PromptLabel", "[E] Tương tác", 20, FontStyles.Bold);
 
             var ui = root.AddComponent<InteractionPromptUI>();
             ui.Configure(panelGo, label, null);
@@ -376,7 +386,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static GameObject BuildMessageBannerPrefab()
+        internal static GameObject BuildMessageBannerPrefab()
         {
             EnsureParentDirectory(BannerPrefabPath);
 
@@ -385,7 +395,7 @@ namespace DreamIsland.Editor
             rootRect.anchorMin = new Vector2(0.5f, 1f);
             rootRect.anchorMax = new Vector2(0.5f, 1f);
             rootRect.pivot = new Vector2(0.5f, 1f);
-            rootRect.anchoredPosition = new Vector2(0f, -32f);
+            rootRect.anchoredPosition = new Vector2(0f, -28f);
             rootRect.sizeDelta = new Vector2(680f, 110f);
 
             var panelGo = CreatePanelVisual(root.transform, "BannerBox", Vector2.zero, new Vector2(680f, 110f), true);
@@ -410,7 +420,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static GameObject BuildPausePanelPrefab()
+        internal static GameObject BuildPausePanelPrefab()
         {
             EnsureParentDirectory(PausePrefabPath);
 
@@ -424,13 +434,13 @@ namespace DreamIsland.Editor
             StretchFull(overlayRect);
             overlay.GetComponent<Image>().color = new Color(0.12f, 0.10f, 0.14f, 0.62f);
 
-            var box = CreatePanelVisual(overlay.transform, "Window", Vector2.zero, new Vector2(420f, 300f), false);
+            var box = CreatePanelVisual(overlay.transform, "Window", Vector2.zero, new Vector2(440f, 390f), false);
             var boxRect = box.GetComponent<RectTransform>();
             boxRect.anchorMin = new Vector2(0.5f, 0.5f);
             boxRect.anchorMax = new Vector2(0.5f, 0.5f);
             boxRect.pivot = new Vector2(0.5f, 0.5f);
             boxRect.anchoredPosition = Vector2.zero;
-            boxRect.sizeDelta = new Vector2(420f, 300f);
+            boxRect.sizeDelta = new Vector2(440f, 390f);
 
             CreateTmpText(
                 box.transform,
@@ -438,36 +448,54 @@ namespace DreamIsland.Editor
                 "TẠM DỪNG",
                 32,
                 FontStyles.Bold,
-                new Vector2(20f, 200f),
-                new Vector2(-20f, -20f));
+                new Vector2(20f, 290f),
+                new Vector2(-20f, -18f));
 
             Button resumeBtn = CreateButton(
                 box.transform,
                 "ResumeButton",
                 "Tiếp tục",
-                new Vector2(260f, 52f),
+                new Vector2(280f, 48f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 10f));
+                new Vector2(0f, 70f));
+
+            Button saveBtn = CreateButton(
+                box.transform,
+                "SaveButton",
+                "Lưu game",
+                new Vector2(280f, 48f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 8f));
+
+            Button loadBtn = CreateButton(
+                box.transform,
+                "LoadButton",
+                "Tải lại",
+                new Vector2(280f, 48f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -54f));
 
             Button quitBtn = CreateButton(
                 box.transform,
                 "QuitButton",
                 "Thoát game",
-                new Vector2(260f, 52f),
+                new Vector2(280f, 48f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -62f));
+                new Vector2(0f, -116f));
 
             var ui = root.AddComponent<PausePanelUI>();
-            ui.Configure(overlay, resumeBtn, quitBtn);
+            ui.Configure(overlay, resumeBtn, saveBtn, loadBtn, quitBtn);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PausePrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             return prefab;
         }
 
-        private static GameObject CreatePanelVisual(Transform parent, string name, Vector2 anchoredPos, Vector2 size, bool stretchToParent)
+        internal static GameObject CreatePanelVisual(Transform parent, string name, Vector2 anchoredPos, Vector2 size, bool stretchToParent)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
@@ -489,7 +517,7 @@ namespace DreamIsland.Editor
             return go;
         }
 
-        private static TMP_Text CreateTmpText(
+        internal static TMP_Text CreateTmpText(
             Transform parent,
             string name,
             string text,
@@ -516,7 +544,7 @@ namespace DreamIsland.Editor
             return tmp;
         }
 
-        private static Button CreateButton(
+        internal static Button CreateButton(
             Transform parent,
             string name,
             string label,
@@ -550,7 +578,51 @@ namespace DreamIsland.Editor
             return btn;
         }
 
+        internal readonly struct BaseGameSceneRefs
+        {
+            public readonly Scene Scene;
+            public readonly GameBootstrapper Bootstrapper;
+            public readonly Transform CanvasTransform;
+            public readonly PlayerToolController ToolController;
+            public readonly GameObject PausePanel;
+
+            public BaseGameSceneRefs(
+                Scene scene,
+                GameBootstrapper bootstrapper,
+                Transform canvasTransform,
+                PlayerToolController toolController,
+                GameObject pausePanel)
+            {
+                Scene = scene;
+                Bootstrapper = bootstrapper;
+                CanvasTransform = canvasTransform;
+                ToolController = toolController;
+                PausePanel = pausePanel;
+            }
+        }
+
         private static void BuildGameScene(
+            GameObject playerPrefab,
+            GameObject signpostPrefab,
+            GameObject treePrefab,
+            GameObject cottagePrefab,
+            GameObject promptPrefab,
+            GameObject bannerPrefab,
+            GameObject pausePrefab)
+        {
+            BaseGameSceneRefs refs = BuildBaseGameScene(
+                playerPrefab,
+                signpostPrefab,
+                treePrefab,
+                cottagePrefab,
+                promptPrefab,
+                bannerPrefab,
+                pausePrefab);
+
+            EditorSceneManager.SaveScene(refs.Scene, DreamIslandValidator.GameScenePath);
+        }
+
+        internal static BaseGameSceneRefs BuildBaseGameScene(
             GameObject playerPrefab,
             GameObject signpostPrefab,
             GameObject treePrefab,
@@ -601,7 +673,7 @@ namespace DreamIsland.Editor
             InstantiateProp(treePrefab, propsRoot.transform, "Tree_SW", new Vector3(-7.5f, -2.5f, 0f));
             InstantiateProp(treePrefab, propsRoot.transform, "Tree_NE", new Vector3(6.5f, 3.0f, 0f));
             InstantiateProp(treePrefab, propsRoot.transform, "Tree_SE", new Vector3(7.5f, -2.0f, 0f));
-            var signpostGo = InstantiateProp(signpostPrefab, propsRoot.transform, "Signpost", new Vector3(2.2f, -1.0f, 0f));
+            InstantiateProp(signpostPrefab, propsRoot.transform, "Signpost", new Vector3(2.2f, -1.0f, 0f));
 
             // 5. Player
             var playerGo = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
@@ -610,6 +682,7 @@ namespace DreamIsland.Editor
             var inputCtrl = playerGo.GetComponent<PlayerInputController>();
             var motor = playerGo.GetComponent<PlayerMotor2D>();
             var interactor = playerGo.GetComponent<PlayerInteractor>();
+            var toolCtrl = playerGo.GetComponent<PlayerToolController>();
 
             // 6. Main Camera
             var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(UniversalAdditionalCameraData), typeof(CameraFollow2D));
@@ -652,7 +725,7 @@ namespace DreamIsland.Editor
             var bootstrapper = bootstrapGo.GetComponent<GameBootstrapper>();
             bootstrapper.ConfigureReferences(inputCtrl, motor, interactor, camFollow, bounds2D, promptUi, bannerUi, pauseUi);
 
-            EditorSceneManager.SaveScene(scene, DreamIslandValidator.GameScenePath);
+            return new BaseGameSceneRefs(scene, bootstrapper, canvasGo.transform, toolCtrl, pauseGo);
         }
 
         private static Tilemap CreateTilemapLayer(
@@ -878,7 +951,7 @@ namespace DreamIsland.Editor
             }
         }
 
-        private static void EnsureGameSceneInBuildSettings()
+        internal static void EnsureGameSceneInBuildSettings()
         {
             var list = new List<EditorBuildSettingsScene>();
             if (!EditorBuildSettings.scenes.Any(s => s.path == DreamIslandValidator.GameScenePath))
@@ -901,7 +974,7 @@ namespace DreamIsland.Editor
             EditorBuildSettings.scenes = list.ToArray();
         }
 
-        private static void EnsureParentDirectory(string assetPath)
+        internal static void EnsureParentDirectory(string assetPath)
         {
             string dir = Path.GetDirectoryName(assetPath);
             if (!string.IsNullOrEmpty(dir))
@@ -910,7 +983,7 @@ namespace DreamIsland.Editor
             }
         }
 
-        private static void StretchFull(RectTransform rect)
+        internal static void StretchFull(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;

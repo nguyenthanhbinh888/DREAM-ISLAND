@@ -26,3 +26,17 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 ### Fixed
 - Bổ sung đồng bộ `PlayerMotor2D` theo `GameStateService.StateChanged` để xóa velocity ngay khi pause (`Time.timeScale = 0f`).
 - Sửa `M1SceneAndPrefabBuilder` chuyển `CompositeCollider2D.geometryType` sang `Polygons` và gọi `RefreshAllTiles()`/`ProcessTilemapChanges()`/`GenerateGeometry()` trước khi lưu `Game.unity` trong batchmode (trước đó lưu `m_ColliderPaths` rỗng).
+
+---
+
+## [0.3.0-m2] - 2026-11-26 — Milestone 2: Items, Gathering, Inventory & Save Foundation
+### Added
+- Data & Catalog (`Scripts/Inventory/`): `ItemCategory`, `ToolType`, `ItemDefinition`, `IItemCatalog`, `InMemoryItemCatalog`, `ItemDatabase` cùng 12 ScriptableObject item assets (`tool_axe`, `tool_pickaxe`, `tool_hoe`, `tool_watering_can`, `res_wood`, `res_stone`, 3 loại `seed_*`, 3 loại `crop_*`).
+- Domain `InventoryService` & `InventorySlotState`: 24 ô (6 Hotbar + 18 Backpack), giới hạn `maxStack`, `CanAddExact` / `TryAddExact`, `RemoveItem` atomic không âm, `SwapOrMergeSlots`.
+- Gathering & Tools: `IToolTarget`, `ResourceNode` (chặt cây lấy Gỗ, đập đá lấy Đá, durability, hit punch, chống double-reward, bảo vệ node khi inventory đầy, respawn), `WorldTargetQuery` dùng chung giữa `PlayerInteractor` & `PlayerToolController`.
+- UI M2 (`Scripts/UI/`): `SlotViewUI`, `HotbarUI` (1–6 + lăn chuột + nút mở túi), `InventoryPanelUI` (`I` bật/tắt, đổi/gộp ô, chi tiết vật phẩm, `Esc` đóng trước Pause), `ToastFeedbackUI`, nút `Lưu game` & `Tải lại` trên `PausePanelUI`.
+- Save Core (`Scripts/Save/`): `GameSaveData` (`schemaVersion = 1`), `ISaveRepository`, `JsonSaveRepository` (ghi `.tmp` + backup `.bak`), `SaveService` (lưu/tải vị trí Player, hotbar, inventory, bỏ qua item ID lạ an toàn).
+- Art & Automation: sprite sheet icon 32 PPU (`spr_items_m2_sheet.png`), stump/rock/rubble/slot/bag sprites, `M2SceneAndAssetBuilder.cs`, mở rộng `DreamIslandValidator.cs`, `M2DomainTests.cs` (6 EditMode tests) & `M2IntegrationTests.cs` (5 PlayMode tests).
+
+### Fixed
+- Chuyển kiểm tra `EventSystem.current.IsPointerOverGameObject()` từ callback `InputAction.performed` sang `PlayerToolController.Update()` để hết cảnh báo frame-lag của Unity Input System.

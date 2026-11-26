@@ -19,6 +19,7 @@ namespace DreamIsland.Player
         private InputAction _primaryAction;
         private InputAction _secondaryAction;
         private InputAction _rotateAction;
+        private InputAction _scrollHotbarAction;
         private InputAction _toggleInventoryAction;
         private InputAction _toggleQuestAction;
         private InputAction _toggleMapAction;
@@ -43,6 +44,7 @@ namespace DreamIsland.Player
         public event Action SecondaryActionPressed;
         public event Action RotatePressed;
         public event Action<int> HotbarSlotSelected;
+        public event Action<int> HotbarScrolled;
         public event Action ToggleInventoryPressed;
         public event Action ToggleQuestPressed;
         public event Action ToggleMapPressed;
@@ -102,6 +104,7 @@ namespace DreamIsland.Player
             _primaryAction = _playerMap.FindAction("PrimaryAction", false);
             _secondaryAction = _playerMap.FindAction("SecondaryAction", false);
             _rotateAction = _playerMap.FindAction("Rotate", false);
+            _scrollHotbarAction = _playerMap.FindAction("ScrollHotbar", false);
             _toggleInventoryAction = _playerMap.FindAction("ToggleInventory", false);
             _toggleQuestAction = _playerMap.FindAction("ToggleQuest", false);
             _toggleMapAction = _playerMap.FindAction("ToggleMap", false);
@@ -117,6 +120,7 @@ namespace DreamIsland.Player
             if (_primaryAction != null) _primaryAction.performed += OnPrimaryPerformed;
             if (_secondaryAction != null) _secondaryAction.performed += OnSecondaryPerformed;
             if (_rotateAction != null) _rotateAction.performed += OnRotatePerformed;
+            if (_scrollHotbarAction != null) _scrollHotbarAction.performed += OnScrollHotbarPerformed;
             if (_toggleInventoryAction != null) _toggleInventoryAction.performed += OnInventoryPerformed;
             if (_toggleQuestAction != null) _toggleQuestAction.performed += OnQuestPerformed;
             if (_toggleMapAction != null) _toggleMapAction.performed += OnMapPerformed;
@@ -138,6 +142,7 @@ namespace DreamIsland.Player
             if (_primaryAction != null) _primaryAction.performed -= OnPrimaryPerformed;
             if (_secondaryAction != null) _secondaryAction.performed -= OnSecondaryPerformed;
             if (_rotateAction != null) _rotateAction.performed -= OnRotatePerformed;
+            if (_scrollHotbarAction != null) _scrollHotbarAction.performed -= OnScrollHotbarPerformed;
             if (_toggleInventoryAction != null) _toggleInventoryAction.performed -= OnInventoryPerformed;
             if (_toggleQuestAction != null) _toggleQuestAction.performed -= OnQuestPerformed;
             if (_toggleMapAction != null) _toggleMapAction.performed -= OnMapPerformed;
@@ -175,6 +180,20 @@ namespace DreamIsland.Player
         private void OnRotatePerformed(InputAction.CallbackContext ctx)
         {
             if (IsGameplayAllowed()) RotatePressed?.Invoke();
+        }
+
+        private void OnScrollHotbarPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!IsGameplayAllowed())
+            {
+                return;
+            }
+
+            float y = ctx.ReadValue<Vector2>().y;
+            if (Mathf.Abs(y) > 0.01f)
+            {
+                HotbarScrolled?.Invoke(y > 0f ? -1 : 1);
+            }
         }
 
         private void OnInventoryPerformed(InputAction.CallbackContext ctx)
