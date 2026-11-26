@@ -1,0 +1,140 @@
+# DREAM ISLAND — IMPLEMENTATION TASK BOARD
+
+**Nguồn tham chiếu:** `DEVELOPMENT_ROADMAP.md`, `GAME_DESIGN_DOCUMENT.md`, `TECHNICAL_ARCHITECTURE.md`, `QA_TEST_PLAN.md`, `ACCEPTANCE_CRITERIA.md`.  
+**Quy ước trạng thái (`MASTER_PROMPT.md §9`):** `NOT_STARTED` | `IN_PROGRESS` | `IMPLEMENTED` | `COMPILED` | `TESTED` | `PASSED` | `BLOCKED` | `ACCEPTED`.
+
+---
+
+## Tổng quan Dependencies & Thứ tự thực hiện (Critical Path)
+
+```text
+M0 (Audit, Git, Art Bible, Font VN)
+ └─▶ M1 (Folder, Input, Movement 8-dir, Camera, Sorting, Interact, Pause) [Gate A]
+      └─▶ M2 (ItemDef, Inventory, Resource Nodes, Tools, Hotbar/Inventory UI, Save Core Stub)
+           └─▶ M3 (GameClock/Sleep, CropDef, FarmingService, 3 Crops, Save/Load Crops)
+                ├─▶ M4 (Economy/Gold, Shop, 6 Quests, Save/Load Quests) [Gate B]
+                │    └─▶ M5 (Grid Occupancy, Placement Ghost/Rotate/Remove, 6 Furniture, Area Gate)
+                │         └─▶ M7 (MainMenu, HUD/Panels, Map, Settings, Audio, Final Cozy Art, Tutorial) [Gate C]
+                │              └─▶ M8 (Atomic Save/Backup, Corrupt Recovery, Migration, Regression)
+                │                   └─▶ M9 (Windows Build, Standalone Smoke, Cross-session Save, Release) [Gate D]
+                └─▶ [M6 Stretch - sau Gate C/MVP]: Fishing -> Crafting -> Animals -> 5 Crops & 8-12 Furniture
+```
+
+---
+
+## M0 — Project Audit & Production Setup
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M0.1** | Audit Unity version, packages, scenes, assets, build modules | P0 | None | `Documentation/PROJECT_AUDIT.md` | Ghi nhận đúng version, packages, template settings, lockfile | Kiểm tra thực tế files & `Logs/Editor.log` | `Documentation/PROJECT_AUDIT.md` | `PASSED` |
+| **M0.2** | Audit compile/log errors baseline và đồng bộ 7 docs vào `Documentation/` | P0 | None | `Documentation/*.md` (7 spec files + `PROJECT_AUDIT.md`) | 0 compile errors baseline; 7 spec docs nằm trong `Documentation/` | Đọc `Logs/Editor.log` | `Logs/Editor.log` (0 error CS) | `PASSED` |
+| **M0.3** | Khởi tạo Git repository, `.gitignore` Unity 6 và tạo checkpoint baseline | P0 | M0.1 | `.git/`, `.gitignore`, commit `m0-baseline` | `git status` sạch (không track `Library/`, `Temp/`, `Logs/`, `UserSettings/`) | `git status`, `git log -1` | Commit hash & git status log | `NOT_STARTED` |
+| **M0.4** | Tạo `DECISIONS_LOG.md` & `TASKS.md` (đối chiếu GDD, Tech Arch, Roadmap) | P0 | M0.1, M0.2 | `Documentation/DECISIONS_LOG.md`, `Documentation/TASKS.md` | Mọi mâu thuẫn có đề xuất giải pháp; mọi task có AC & test cụ thể | Review chéo 7 tài liệu | `DECISIONS_LOG.md`, `TASKS.md` | `PASSED` |
+| **M0.5** | Thiết lập Art Bible, `ASSET_CREDITS.md`, `CHANGELOG.md` và chuẩn bị Font Tiếng Việt OFL cho TMP | P0 | M0.3 | `Documentation/ART_BIBLE.md`, `Documentation/ASSET_CREDITS.md`, `Documentation/CHANGELOG.md`, Font `.ttf` + TMP Asset | Chốt 32 PPU, palette pastel, sorting layers; Font TMP hiển thị đủ dấu tiếng Việt; ghi nguồn license rõ | Visual check chuỗi `"Ă Â Đ Ê Ô Ơ Ư ắ ằ ẳ ẵ ặ ớ ờ ở ỡ ợ"` | `ART_BIBLE.md`, `ASSET_CREDITS.md`, screenshot test font | `NOT_STARTED` |
+
+---
+
+## M1 — Foundation & Playable Movement (Target: Gate A — AC-001..AC-014)
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M1.1** | Tạo cấu trúc thư mục `Assets/_DreamIsland/...`, asmdef (`Runtime`, `Editor`, `Tests`), cấu hình Tags, Layers, Sorting Layers, Physics2D gravity `(0,0)`, URP 2D Custom Axis `(0,1,0)` | P0 | M0.3, M0.5 | `Assets/_DreamIsland/` tree, `DreamIsland.Runtime.asmdef`, `DreamIsland.Editor.asmdef`, `TagManager.asset`, `Physics2DSettings.asset`, `Renderer2D.asset` | Compile sạch; có Sorting Layers (`Water`, `Ground`, `GroundDetail`, `WorldActors`, `OverheadVFX`, `WorldUI`); Gravity 2D = `(0,0)` | Compile log + Editor config validator | Compile log, validator output | `NOT_STARTED` |
+| **M1.2** | Tạo scene `Game.unity`, Tilemap layers (`Water`, `Ground`, `GroundDetail`, `Obstacles`) cho khu `Home Cove` + camera bounds collider/bounds data | P0 | M1.1 | `Assets/_DreamIsland/Scenes/Game.unity`, Tilemap Grid + Tile Palette + `IslandBounds` | Mở được `Game.unity`, có đường đi, đất, nước, cây/nhà/vật cản có collision, không chặn lối đi chính | Editor Scene validation + PlayMode bounds check (`QA-012`, `QA-015`) | Scene screenshot + validator log | `NOT_STARTED` |
+| **M1.3** | Tạo `DreamIslandInput.inputactions` theo GDD §6 & `PlayerInputController` + `GameStateService` (tách UI lock khỏi gameplay input) | P0 | M1.1 | `Assets/_DreamIsland/Settings/DreamIslandInput.inputactions`, `Scripts/Core/GameStateService.cs`, `Scripts/Player/PlayerInputController.cs` | Đọc đủ `Move`, `Interact(E)`, `PrimaryAction`, `SecondaryAction`, `Hotbar1-6`, `I`, `J`, `M`, `Esc`, `R`; khóa input khi UI mở/pause | PlayMode test (`QA-014`, `QA-073`) | Test Runner XML/log | `NOT_STARTED` |
+| **M1.4** | Tạo Player Prefab (`Rigidbody2D` dynamic `gravityScale=0`, `Collider2D`) & `PlayerMotor2D` di chuyển 8 hướng chuẩn hóa | P0 | M1.2, M1.3 | `Prefabs/Characters/Player.prefab`, `Scripts/Player/PlayerMotor2D.cs`, tích hợp vào `Game.unity` | Di chuyển 8 hướng mượt; độ dài vector chéo = trục đơn; không đi xuyên collider (`AC-011`, `AC-012`) | EditMode math test + PlayMode movement/collision test (`QA-010`, `QA-011`, `QA-012`) | Test Runner result | `NOT_STARTED` |
+| **M1.5** | Animation Idle/Walk 4 hướng cho Player & `PlayerAnimator` | P1 | M1.4 | `Animations/Player/*`, `Scripts/Player/PlayerAnimator.cs`, sprite sheet tạm đồng bộ | Animation đổi đúng hướng di chuyển và quay về Idle khi dừng | PlayMode animation state check + visual check | Test log + screenshot | `NOT_STARTED` |
+| **M1.6** | `CameraFollow2D` theo Player và giới hạn trong `IslandBounds` | P0 | M1.2, M1.4 | `Scripts/Core/CameraFollow2D.cs`, gắn lên `Main Camera` trong `Game.unity` | Camera mượt theo Player, không vượt rìa ngoài bản đồ ở mọi tỷ lệ 16:9 (`AC-012`) | PlayMode camera bounds test (`QA-013`) | Test Runner result | `NOT_STARTED` |
+| **M1.7** | Hệ thống Interaction (`IInteractable`, `InteractionController`, `PlayerInteractor`, World/HUD `InteractionPrompt`) + 1 object mẫu (`Mailbox` / `Signpost`) | P0 | M1.3, M1.4 | `Scripts/Interaction/*.cs`, `Prefabs/World/Signpost.prefab`, `Prefabs/UI/InteractionPrompt.prefab` | Tìm target ưu tiên theo khoảng cách & hướng nhìn; hiện prompt khi lại gần; nhấn `E` thực thi đúng (`AC-013`) | PlayMode interaction test (`QA-016`) | Test Runner result + screenshot | `NOT_STARTED` |
+| **M1.8** | Pause Panel cơ bản (`Esc`) + Editor Scene Validator kiểm tra missing script/reference (`AC-003`) | P0 | M1.3, M1.7 | `Scripts/UI/PausePanelController.cs`, `Editor/SceneValidationTool.cs`, Pause UI trong `Game.unity` | Nhấn `Esc` mở/đóng Pause, dừng gameplay time & khóa movement/interaction (`AC-014`); validator 0 missing refs (`AC-003`) | PlayMode Pause test (`QA-014`) + Validator run | Test log + validator log | `NOT_STARTED` |
+
+---
+
+## M2 — Items, Gathering, Inventory & Save Foundation
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M2.1** | Tạo `ItemDefinition` (ScriptableObject với stable `itemId`, `ItemCategory`, `maxStack`, `sellPrice`, `buyPrice`, `isSellable`) + Item Database & ID uniqueness validator | P0 | M1.1 | `Scripts/Inventory/ItemDefinition.cs`, `ItemDatabase.cs`, `Data/Items/*.asset`, `Editor/DataValidationTool.cs` | Mỗi item có `itemId` duy nhất, không rỗng; có đủ Tools (Axe, Pickaxe, Hoe, WateringCan), Resources (Wood, Stone), Seeds & Crops | EditMode data uniqueness test + Editor Validator | Test log | `NOT_STARTED` |
+| **M2.2** | Xây dựng Domain `InventoryService` & `InventorySlotState` (slot model, stack limit, atomic add/remove/transfer, events sau commit) | P0 | M2.1 | `Scripts/Inventory/InventoryModel.cs`, `InventoryService.cs`, `InventorySlotState.cs` | Không có count âm; không vượt `maxStack`; inventory đầy trả remainder rõ ràng không làm mất item (`AC-021`) | EditMode tests (`QA-021`, `QA-022`, `QA-023`) | EditMode Test XML | `NOT_STARTED` |
+| **M2.3** | Tạo `ResourceNode` (Cây gỗ, Tảng đá) có durability, loot table, hiệu ứng hit/vỡ, respawn rule & chống double-reward | P0 | M1.7, M2.2 | `Scripts/World/ResourceNode.cs`, `Prefabs/World/TreeNode.prefab`, `RockNode.prefab`, đặt vào `Game.unity` | Khai thác bằng công cụ đúng cộng đúng số Wood/Stone (`AC-020`); nếu inventory đầy không mất tài nguyên | PlayMode gathering tests (`QA-020`, `QA-022`, `QA-024`) | PlayMode Test XML | `NOT_STARTED` |
+| **M2.4** | Tạo `PlayerToolController` & liên kết Hotbar selection với dùng công cụ (Axe/Pickaxe + phản hồi khi dùng sai tool hoặc sai vị trí) | P0 | M1.3, M2.2, M2.3 | `Scripts/Player/PlayerToolController.cs` trên `Player.prefab` | Chọn slot hotbar 1–6 dùng đúng tool tương ứng; hiện feedback rõ khi sai điều kiện (`AC-021`, `AC-026`) | PlayMode hotbar/tool test (`QA-025`) | Test log | `NOT_STARTED` |
+| **M2.5** | UI Hotbar (6 slots gắn HUD) + Inventory Panel (`I` toggle, chọn/hoán đổi slot, đóng bằng `Esc`/close button) + Feedback Toast UI | P0 | M1.8, M2.2, M2.4 | `Scripts/UI/HotbarUI.cs`, `InventoryPanelUI.cs`, `ToastFeedbackUI.cs`, UI prefabs trong `Game.unity` | Hotbar là view đồng bộ của 6 slot đầu Inventory; đóng/mở bằng `I`/`Esc` không mất dữ liệu và khóa gameplay input (`QA-071`, `QA-072`, `QA-073`) | PlayMode UI integration test (`QA-070`..`QA-076`) | Test log + screenshot | `NOT_STARTED` |
+| **M2.6** | Khung `SaveService` (`ISaveRepository`, `JsonSaveRepository`, `GameSaveData` với `schemaVersion = 1`) lưu Player pos + Inventory | P0 | M2.2 | `Scripts/Save/ISaveRepository.cs`, `JsonSaveRepository.cs`, `SaveService.cs`, `GameSaveData.cs` | Lưu/đọc được JSON tại `Application.persistentDataPath` không chứa Unity object refs (`QA-080`, `QA-086`) | EditMode serialization test + PlayMode save/load Player & Inventory | EditMode/PlayMode XML | `NOT_STARTED` |
+
+---
+
+## M3 — Farming Vertical Slice
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M3.1** | Hệ thống `GameClock` (in-game day/hour, pause-aware) + Sleep/Bed point trong `Home Cove` để sang ngày mới & auto-save (`DEC-005`) | P0 | M1.7, M1.8, M2.6 | `Scripts/Time/GameClock.cs`, `GameClockConfig.asset`, `Prefabs/World/BedInteractable.prefab` | Thời gian chạy độc lập đồng hồ OS, dừng khi pause; tương tác Bed chuyển sang 06:00 ngày mới và trigger auto-save | EditMode clock test + PlayMode sleep/day tick test | Test XML | `NOT_STARTED` |
+| **M3.2** | Tạo `CropDefinition` (Carrot 2d, Tomato 3d, Strawberry 4d) + `CropPlotState` + `GridCoordinateService` thống nhất tọa độ | P0 | M2.1 | `Scripts/Farming/CropDefinition.cs`, `CropPlotState.cs`, `Scripts/World/GridCoordinateService.cs`, `Data/Crops/*.asset` | 3 loại cây có đủ sprite stages, `growthDays`, `seedItemId`, `harvestItemId` | EditMode data validation | Validator & Test XML | `NOT_STARTED` |
+| **M3.3** | `FarmingService` + `FarmPlot` presentation trên Tilemap: Till (`Empty -> Tilled`), Plant (`Tilled -> Planted`), Water (`isWateredToday`), Growth tick (`Growing -> Mature`), Harvest (`Mature -> Empty`) | P0 | M2.2, M2.4, M3.1, M3.2 | `Scripts/Farming/FarmingService.cs`, `FarmPlot.cs`, `FarmManager.cs`, vùng Farm Tilemap trong `Game.unity` | Không trồng trên tile không hợp lệ (`QA-030`); Plant trừ đúng 1 hạt (`QA-031`); chỉ lớn khi được tưới theo ngày (`QA-032`, `QA-033`); Harvest 1 lần duy nhất (`QA-034`, `QA-035`) | EditMode farming rules + PlayMode end-to-end farming (`QA-030`..`QA-035`) | Test XML + screenshot | `NOT_STARTED` |
+| **M3.4** | Farming Visuals, Tile highlight & UI Feedback (HUD Day/Time, chỉ báo đất đã tưới/chưa tưới, thông báo lỗi) + tích hợp Save/Load `CropPlotState` | P0 | M2.6, M3.3 | `Scripts/UI/HudClockView.cs`, `TileHighlightView.cs`, cập nhật `GameSaveData` | State của tất cả ô đất, hạt đã gieo, trạng thái tưới và stage giữ nguyên 100% sau save/load (`QA-036`, `AC-022`) | PlayMode save/load crop test (`QA-036`) | Test XML + screenshot | `NOT_STARTED` |
+
+---
+
+## M4 — Economy, Shop & Quest (Target: Gate B — AC-020..AC-026)
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M4.1** | `EconomyService` (Gold wallet, không âm, `CurrencyChanged` event sau commit) & HUD Gold View | P0 | M2.2 | `Scripts/Economy/EconomyService.cs`, `Scripts/UI/HudGoldView.cs` | Khởi đầu `50 Gold` (`DEC-007`); không cho trừ âm; HUD tự cập nhật đúng | EditMode wallet tests (`QA-044`) | Test XML | `NOT_STARTED` |
+| **M4.2** | `ShopCatalogDefinition` + Atomic Buy/Sell Use Cases + NPC/Quầy `ShopStand` + `ShopPanel` UI | P0 | M2.5, M4.1 | `Scripts/Economy/ShopCatalogDefinition.cs`, `ShopService.cs`, `Scripts/UI/ShopPanelUI.cs`, `Prefabs/World/ShopStand.prefab` | Đủ Gold mới mua được; thiếu Gold hoặc đầy Inventory không mất Gold/item (`QA-040`, `QA-041`, `QA-043`); bán trừ đúng item & cộng đúng Gold (`QA-042`, `AC-023`) | EditMode transaction tests + PlayMode Shop UI (`QA-040`..`QA-045`) | Test XML + screenshot | `NOT_STARTED` |
+| **M4.3** | `QuestDefinition`, `QuestService`, `QuestSaveState` (chống duplicate event & chống nhận reward 2 lần) + `QuestJournalPanel` (`J`) & HUD Quest Hint | P0 | M2.2, M3.3, M4.2 | `Scripts/Quest/QuestDefinition.cs`, `QuestService.cs`, `QuestSaveState.cs`, `Scripts/UI/QuestJournalUI.cs` | Nhận event gameplay cập nhật đúng 1 lần; reward chỉ cấp 1 lần; UI chỉ xem mục tiêu/nhấn claim qua `QuestService` (`QA-060`..`QA-062`) | EditMode quest tests (`QA-060`..`QA-062`) | Test XML | `NOT_STARTED` |
+| **M4.4** | Bộ **6 nhiệm vụ Tutorial & Progression** (`Q01` Thu gỗ/đá -> `Q02` Cuốc đất & gieo hạt -> `Q03` Tưới & thu hoạch -> `Q04` Bán nông sản & mua hạt -> `Q05` Trang trí đảo -> `Q06` Mở khóa Meadow Farm) + Save/Load Quests | P0 | M2.6, M4.3 | `Data/Quests/Quest_01..06.asset`, cập nhật `GameSaveData` | Hoàn thành chuỗi nhiệm vụ từ đầu tới cuối không soft-lock (`QA-064`, `AC-025`); trạng thái quest tồn tại qua save/load (`QA-063`) | PlayMode quest progression + save/load test (`QA-063`, `QA-064`) | Test XML + gameplay log | `NOT_STARTED` |
+
+---
+
+## M5 — Decoration & Island Progression
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M5.1** | `GridOccupancyService` & `PlacementValidator` (kiểm tra bounds, water/forbidden tiles, occupied cells, va chạm player/lối đi bắt buộc) | P0 | M3.2 | `Scripts/Building/GridOccupancyService.cs`, `PlacementValidator.cs` | Từ chối đặt lên ô đã chiếm, nước, ngoài bounds hoặc lên Player (`QA-051`, `QA-052`) | EditMode placement validation tests (`QA-051`, `QA-052`) | EditMode XML | `NOT_STARTED` |
+| **M5.2** | `FurnitureDefinition` + **6 vật phẩm trang trí MVP** (Chair, Table, FlowerPot, GardenLamp, WoodenFence, StoneBench) đưa vào Shop | P0 | M4.2, M5.1 | `Scripts/Building/FurnitureDefinition.cs`, `Data/Furniture/*.asset`, `Prefabs/World/Furniture/*.prefab`, cập nhật `ShopCatalog` | Có ít nhất 6 vật phẩm trang trí mua được ở Shop, có footprint và preview sprite rõ (`AC-024`) | Data validation + Shop buy check | Validator log | `NOT_STARTED` |
+| **M5.3** | `PlacementController` (Preview ghost xanh/đỏ, Confirm `Left Click`, Rotate `R`, Cancel `Right Click`/`Esc`, Move/Remove hoàn trả item) | P0 | M2.2, M5.1, M5.2 | `Scripts/Building/PlacementController.cs`, `PlacementGhostView.cs` | Ghost hiện đúng màu hợp lệ/không hợp lệ (`QA-050`); cancel không mất item (`QA-053`); đặt thành công trừ đúng 1 item (`QA-054`); remove hoàn trả item (`QA-055`) | PlayMode placement & rollback tests (`QA-050`..`QA-055`) | PlayMode XML + screenshot | `NOT_STARTED` |
+| **M5.4** | Tích hợp Save/Load `PlacedObjectState` + Xây dựng `AreaGate` (Cầu/Cổng khôi phục từ `Home Cove` sang `Meadow Farm`, yêu cầu Gold + Gỗ + Đá, lưu trạng thái mở khóa) | P0 | M2.6, M4.4, M5.3 | `Scripts/Building/PlacedObjectState.cs`, `Scripts/World/AreaGate.cs`, khu `Meadow Farm` trong `Game.unity`, cập nhật `GameSaveData` | Đồ trang trí & trạng thái mở khóa `Meadow Farm` tồn tại qua reload (`QA-056`); cổng hiển thị rõ yêu cầu mở khóa (`GDD §4`) | PlayMode persistence & gate unlock test (`QA-056`) | PlayMode XML + screenshot | `NOT_STARTED` |
+
+---
+
+## M7 — UI, Audio, Art & Polish (Target: Gate C — AC-030..AC-044)
+
+*(Lưu ý: M7 được ưu tiên trước M6 Stretch theo `GDD §11` và `ROADMAP §8 & §12` để bảo toàn chất lượng MVP Core.)*
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M7.1** | Tạo `MainMenu.unity` (Continue disabled khi chưa có save hợp lệ, New Game có xác nhận nếu đã có save, Settings, Credits, Exit) + `SceneFlowController` | P0 | M2.6, M5.4 | `Assets/_DreamIsland/Scenes/MainMenu.unity`, `Scripts/Core/SceneFlowController.cs`, `Scripts/UI/MainMenuUI.cs` | Continue tự động disable khi không có save (`QA-004`); New Game tạo state sạch vào `Game.unity` (`QA-002`, `QA-003`, `AC-010`) | PlayMode MainMenu tests (`QA-002`..`QA-004`) | Test XML + screenshot | `NOT_STARTED` |
+| **M7.2** | Hoàn thiện bộ UI Panels (`HUD`, `MapPanel` phím `M`, `SettingsPanel`, `PausePanel`, `CreditsPanel`), Stack quản lý panel & `Esc` theo thứ tự trên cùng | P0 | M1.8, M2.5, M4.2, M4.3, M7.1 | `Scripts/UI/UIPanelManager.cs`, `MapPanelUI.cs`, `SettingsPanelUI.cs` | Mở/đóng mọi panel mượt, `Esc` đóng panel trên cùng trước khi mở Pause, không overlap/cắt chữ tiếng Việt tại `1920x1080` & `1280x720` (`QA-070`..`QA-076`, `AC-040`, `AC-041`) | PlayMode UI navigation + visual screenshot check | Screenshots 1080p/720p + Test XML | `NOT_STARTED` |
+| **M7.3** | `AudioService` + Settings persistence (`Master`, `Music`, `SFX` volume, Resolution, Fullscreen) + Audio assets có bản quyền/tự tạo (BGM cozy, ambience sóng/chim, SFX bước/cuốc/tưới/thu hoạch/shop/UI) | P1 | M7.2 | `Scripts/Audio/AudioService.cs`, `AudioMixer`, `Audio/*`, cập nhật `ASSET_CREDITS.md` | Chỉnh volume/resolution có hiệu lực ngay và lưu qua phiên (`QA-077`, `AC-044`); 100% audio có ghi nguồn trong `ASSET_CREDITS.md` | PlayMode Settings test (`QA-077`) + `ASSET_CREDITS.md` audit | Test XML + credits file | `NOT_STARTED` |
+| **M7.4** | Thay thế 100% placeholder sprites trọng yếu bằng Cozy Pixel Art thống nhất (`32 PPU`, Top-Down, pastel palette) cho Player, Trees, Rocks, Tilemap, Crops, Furniture, Icons, UI | P0 | M0.5, M5.4 | `Art/*` spritesheets, `Tilemaps/*`, `Animations/*`, cập nhật `ASSET_CREDITS.md` | Không còn hình khối primitive placeholder cho nhân vật, cây, nhà, công cụ, vật phẩm chính (`AC-042`, `AC-043`) | Visual Art Review + Import Settings Validator | Screenshots + `ASSET_CREDITS.md` | `NOT_STARTED` |
+| **M7.5** | Polish Animation/VFX (hạt nước tưới, lá/gỗ bay, chu kỳ sáng/chiều nhẹ bằng URP `Global Light 2D`) & Onboarding Tutorial (intro ngắn có nút Skip, hiện từng bước, xem lại được) | P1 | M7.2, M7.4 | `Scripts/UI/TutorialController.cs`, `Scripts/Time/DayNightLighting2D.cs`, VFX prefabs | Tutorial hướng dẫn đủ bước cơ bản, có Skip, không chặn tự do sau khi xong (`GDD §12`) | PlayMode tutorial flow + manual playthrough | Test log + screenshot | `NOT_STARTED` |
+
+---
+
+## M8 — Save/Load Hardening & QA (Target: Gate C Complete)
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M8.1** | Atomic file write (ghi `.tmp` rồi replace file chính + tạo `.bak` backup trước overwrite/migrate) & xử lý missing/corrupt save an toàn | P0 | M2.6, M5.4 | Cập nhật `JsonSaveRepository.cs`, `SaveService.cs`, `SaveErrorDialogUI` | Corrupt JSON tự fallback sang `.bak` hoặc thông báo rõ cho người chơi không crash (`QA-083`, `QA-084`, `AC-032`) | EditMode corrupt/backup tests (`QA-083`, `QA-084`) | EditMode XML | `NOT_STARTED` |
+| **M8.2** | Save Schema Migration (`v1 -> v2` test + unknown itemId recovery policy) | P0 | M8.1 | `Scripts/Save/Migrations/*.cs`, `SaveMigrator.cs` | Migrate dữ liệu mẫu v1 sang schema mới giữ nguyên gold/crops/quests/furniture; item ID lạ được dọn an toàn (`QA-085`, `AC-033`) | EditMode migration tests (`QA-085`) | EditMode XML | `NOT_STARTED` |
+| **M8.3** | Full Automated Test Suite (EditMode + PlayMode) & Editor Validation Script trên mọi Scene/Prefab/SO | P0 | M7.5, M8.2 | `Tests/EditMode/*.cs`, `Tests/PlayMode/*.cs`, `Editor/ProjectValidationRunner.cs` | Toàn bộ EditMode + PlayMode tests chạy và `PASS`; 0 missing script/ref, 0 duplicate IDs (`AC-002`, `AC-003`) | Unity Test Runner + Validation tool | Test Runner XML logs | `NOT_STARTED` |
+| **M8.4** | Long-session & Cross-session Persistence + Defect Triage (`QA_REPORT.md`) | P0 | M8.3 | `Documentation/QA_REPORT.md` | 0 lỗi P0/P1 mở; luồng smoke test end-to-end pass; thoát Editor/PlayMode vào lại load đúng (`AC-030`, `AC-031`) | Manual/automated cross-session QA | `QA_REPORT.md` + logs | `NOT_STARTED` |
+
+---
+
+## M9 — Build & Release Candidate (Target: Gate D — AC-050..AC-055)
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến (Files / Scenes / Prefabs) | Acceptance Criteria | Test / Verification | Evidence | Status |
+|---|---|---|---|---|---|---|---|---|
+| **M9.1** | Cấu hình Build Settings (`MainMenu.unity`, `Game.unity`), Product Name `DREAM ISLAND`, Company Name, App Icon, Build Script | P0 | M8.4 | `ProjectSettings.asset`, `EditorBuildSettings.asset`, `Editor/BuildPipelineTool.cs` | Clean Windows x64 Mono build thành công với 0 error (`AC-050`, `QA-090`) | Batchmode/Editor Build | Build log | `NOT_STARTED` |
+| **M9.2** | Launch & Smoke Test Windows Build ngoài Unity Editor + kiểm tra `persistentDataPath` save/load qua 2 lần chạy `.exe` riêng biệt | P0 | M9.1 | `Builds/Windows/DREAM ISLAND.exe`, `Player.log` (Win64 AppData), test evidence | Khởi chạy `.exe` ngoài Editor (`AC-051`); pass smoke test thu thập/trồng/mua-bán/trang trí/quest (`AC-052`); thoát hẳn `.exe` mở lại load đúng state (`AC-053`); không phụ thuộc path máy dev (`AC-054`) | Run `.exe` thực tế + inspect `Player.log` & save JSON | `Player.log` excerpt, screenshots, save path check | `NOT_STARTED` |
+| **M9.3** | Release Notes, Known Issues, `CHANGELOG.md` & `ACCEPTANCE_REPORT.md` | P0 | M9.2 | `Documentation/CHANGELOG.md`, `Documentation/RELEASE_NOTES.md`, `Documentation/ACCEPTANCE_REPORT.md` | Toàn bộ `AC-001`..`AC-055` được chấm trung thực kèm evidence paths (`AC-055`) | Cross-check toàn bộ Acceptance Criteria | `ACCEPTANCE_REPORT.md` | `NOT_STARTED` |
+
+---
+
+## M6 — MVP Stretch / Post-MVP Content (Chỉ thực hiện sau khi Core MVP ổn định hoặc sau Gate C)
+
+| Task ID | Mục tiêu & Mô tả | Priority | Dependency | Đầu ra dự kiến | Acceptance Criteria | Test / Verification | Status |
+|---|---|---|---|---|---|---|---|
+| **M6.1** | Fishing Core Loop (Fishing spot, Timing-bar mini-game đơn giản, 5 loại cá có trọng số & seed test được) | P3 | M4.2, M7.2 | `Scripts/Fishing/*.cs`, `Data/Fish/*.asset`, `FishingMiniGameUI` | Bắt được cá theo bảng xác suất có seed test được; cộng đúng vào Inventory; không soft-lock | EditMode loot table test + PlayMode fishing | `NOT_STARTED` |
+| **M6.2** | Crafting Station (`RecipeDefinition`, 5–8 công thức, kiểm tra atomic nguyên liệu) | P3 | M5.2, M6.1 | `Scripts/Crafting/*.cs`, `Data/Recipes/*.asset`, `CraftingPanelUI` | Không trừ nguyên liệu nếu thiếu hoặc inventory đầy; chế tạo đúng output | EditMode recipe test + PlayMode crafting UI | `NOT_STARTED` |
+| **M6.3** | Animals (Gà & Thỏ: cho ăn, tương tác, thu sản phẩm, di chuyển giới hạn vùng không kẹt, save state) | P3 | M5.4 | `Scripts/Animals/*.cs`, `Data/Animals/*.asset`, `Prefabs/Animals/*` | Chăm sóc sinh sản phẩm 1 lần/ngày, lưu trạng thái qua save/load | PlayMode animal test | `NOT_STARTED` |
+| **M6.4** | Mở rộng nội dung (Sunflower & Pumpkin đủ 5 cây, 8–12 đồ trang trí, bổ sung Quest lên 8–10) | P3 | M5.4, M6.2 | `Data/Crops/*`, `Data/Furniture/*`, `Data/Quests/*` | Đạt số lượng mở rộng trong GDD mà không gây regression cho M1–M5 | Full regression suite | `NOT_STARTED` |
