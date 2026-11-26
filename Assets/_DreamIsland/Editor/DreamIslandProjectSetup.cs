@@ -1,0 +1,522 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine.Tilemaps;
+
+namespace DreamIsland.Editor
+{
+    /// <summary>
+    /// Idempotent project setup utility for M0.5 (Vietnamese TMP fonts, art import standards)
+    /// and M1.1 (tags, layers, sorting layers, top-down Physics2D, URP 2D Y-sorting, sliced tiles).
+    /// </summary>
+    public static class DreamIslandProjectSetup
+    {
+        public const float PixelsPerUnit = 32f;
+
+        private const string Renderer2DPath = "Assets/Settings/Renderer2D.asset";
+        private const string TagManagerPath = "ProjectSettings/TagManager.asset";
+        private const string PlayerSheetPath = "Assets/_DreamIsland/Art/Characters/spr_char_player_prototype.png";
+        private const string TileSheetPath = "Assets/_DreamIsland/Art/Environment/spr_tile_island_prototype.png";
+        private const string CottagePath = "Assets/_DreamIsland/Art/Environment/spr_world_cottage_prototype.png";
+        private const string TreePath = "Assets/_DreamIsland/Art/Environment/spr_world_tree_prototype.png";
+        private const string SignpostPath = "Assets/_DreamIsland/Art/Environment/spr_world_signpost_prototype.png";
+        private const string UiPanelPath = "Assets/_DreamIsland/Art/UI/spr_ui_panel_prototype.png";
+
+        private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
+        private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
+        public const string RegularFontAssetPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular SDF.asset";
+        public const string SemiBoldFontAssetPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold SDF.asset";
+        public const string TilesFolder = "Assets/_DreamIsland/Tilemaps/Tiles";
+
+        private const string VietnamesePreloadCharacters =
+            " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
+            "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯư" +
+            "ẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệ" +
+            "ỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰự" +
+            "ỲỳỴỵỶỷỸỹ–—…•°";
+
+        public static readonly string[] RequiredTags = { "Player", "Interactable", "IslandBounds" };
+
+        public static readonly (int index, string name)[] RequiredUserLayers =
+        {
+            (6, "Player"),
+            (7, "Obstacles"),
+            (8, "Interactable"),
+            (9, "WorldBounds")
+        };
+
+        public static readonly string[] RequiredSortingLayers =
+        {
+            "Default",
+            "Water",
+            "Ground",
+            "GroundDetail",
+            "WorldActors",
+            "OverheadVFX",
+            "WorldUI"
+        };
+
+        [MenuItem("Tools/DreamIsland/Setup/Run M0.5 & M1.1 Foundation Setup")]
+        public static void ExecuteMenu()
+        {
+            ApplyAll();
+            Debug.Log("[DreamIslandProjectSetup] M0.5 & M1.1 Foundation Setup completed cleanly.");
+        }
+
+        public static void ExecuteCli()
+        {
+            try
+            {
+                ApplyAll();
+                Debug.Log("[DreamIslandProjectSetup] CLI M0.5 & M1.1 Foundation Setup succeeded.");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void ApplyAll()
+        {
+            ConfigurePhysics2D();
+            ConfigureTagsAndLayers();
+            ConfigureRenderer2D();
+            ConfigureProjectMetadata();
+            ConfigureSpritesAndTiles();
+            ConfigureVietnameseFonts();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private static void ConfigurePhysics2D()
+        {
+            Physics2D.gravity = Vector2.zero;
+            var physicsAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/Physics2DSettings.asset");
+            if (physicsAssets != null && physicsAssets.Length > 0)
+            {
+                var serialized = new SerializedObject(physicsAssets[0]);
+                var gravityProp = serialized.FindProperty("m_Gravity");
+                if (gravityProp != null)
+                {
+                    gravityProp.vector2Value = Vector2.zero;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                EditorUtility.SetDirty(physicsAssets[0]);
+            }
+        }
+
+        private static void ConfigureTagsAndLayers()
+        {
+            var tagManagerAssets = AssetDatabase.LoadAllAssetsAtPath(TagManagerPath);
+            if (tagManagerAssets == null || tagManagerAssets.Length == 0)
+            {
+                throw new InvalidOperationException("Unable to load ProjectSettings/TagManager.asset");
+            }
+
+            var serialized = new SerializedObject(tagManagerAssets[0]);
+
+            // Tags
+            var tagsProp = serialized.FindProperty("tags");
+            foreach (string tag in RequiredTags)
+            {
+                bool exists = false;
+                for (int i = 0; i < tagsProp.arraySize; i++)
+                {
+                    if (tagsProp.GetArrayElementAtIndex(i).stringValue == tag)
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists)
+                {
+                    int idx = tagsProp.arraySize;
+                    tagsProp.InsertArrayElementAtIndex(idx);
+                    tagsProp.GetArrayElementAtIndex(idx).stringValue = tag;
+                }
+            }
+
+            // User Physics Layers
+            var layersProp = serialized.FindProperty("layers");
+            foreach (var (index, name) in RequiredUserLayers)
+            {
+                if (index < layersProp.arraySize)
+                {
+                    layersProp.GetArrayElementAtIndex(index).stringValue = name;
+                }
+            }
+
+            // Sorting Layers (preserve Default uniqueID = 0, append/ensure order cleanly)
+            var sortingLayersProp = serialized.FindProperty("m_SortingLayers");
+            var existingIds = new Dictionary<string, uint>();
+            for (int i = 0; i < sortingLayersProp.arraySize; i++)
+            {
+                var el = sortingLayersProp.GetArrayElementAtIndex(i);
+                string n = el.FindPropertyRelative("name").stringValue;
+                uint id = (uint)el.FindPropertyRelative("uniqueID").intValue;
+                existingIds[n] = id;
+            }
+
+            uint nextId = 1001;
+            foreach (uint id in existingIds.Values)
+            {
+                if (id >= nextId) nextId = id + 1;
+            }
+
+            sortingLayersProp.ClearArray();
+            for (int i = 0; i < RequiredSortingLayers.Length; i++)
+            {
+                string layerName = RequiredSortingLayers[i];
+                sortingLayersProp.InsertArrayElementAtIndex(i);
+                var el = sortingLayersProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("name").stringValue = layerName;
+
+                uint uid = layerName == "Default"
+                    ? 0u
+                    : (existingIds.TryGetValue(layerName, out uint prev) && prev != 0u ? prev : nextId++);
+                el.FindPropertyRelative("uniqueID").intValue = unchecked((int)uid);
+                el.FindPropertyRelative("locked").boolValue = false;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureRenderer2D()
+        {
+            var rendererData = AssetDatabase.LoadAssetAtPath<Renderer2DData>(Renderer2DPath);
+            if (rendererData == null)
+            {
+                throw new InvalidOperationException($"Missing Renderer2DData at {Renderer2DPath}");
+            }
+
+            var serialized = new SerializedObject(rendererData);
+            var sortModeProp = serialized.FindProperty("m_TransparencySortMode");
+            var sortAxisProp = serialized.FindProperty("m_TransparencySortAxis");
+            sortModeProp.intValue = (int)TransparencySortMode.CustomAxis;
+            sortAxisProp.vector3Value = new Vector3(0f, 1f, 0f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rendererData);
+        }
+
+        private static void ConfigureProjectMetadata()
+        {
+            PlayerSettings.productName = "DREAM ISLAND";
+            if (PlayerSettings.companyName == "DefaultCompany")
+            {
+                PlayerSettings.companyName = "DreamIslandStudio";
+            }
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+        }
+
+        private static void ConfigureSpritesAndTiles()
+        {
+            // Player sheet: 128x128 (4 cols x 4 rows of 32x32). Unity bottom-left origin!
+            var playerRects = new List<SpriteRect>(16);
+            string[] dirs = { "down", "up", "left", "right" };
+            for (int rowFromTop = 0; rowFromTop < 4; rowFromTop++)
+            {
+                int unityY = (3 - rowFromTop) * 32;
+                for (int col = 0; col < 4; col++)
+                {
+                    playerRects.Add(CreateSpriteRect(
+                        $"player_{dirs[rowFromTop]}_{col}",
+                        new Rect(col * 32, unityY, 32, 32),
+                        new Vector2(0.5f, 0.125f)));
+                }
+            }
+            ConfigureMultipleSpriteSheet(PlayerSheetPath, playerRects);
+
+            // Tile sheet: 256x64 (8 cols x 2 rows of 32x32)
+            var tileDefs = new (string name, int col, int rowFromTop, Tile.ColliderType colliderType)[]
+            {
+                ("tile_deep_water",    0, 0, Tile.ColliderType.Grid),
+                ("tile_shallow_water", 1, 0, Tile.ColliderType.Grid),
+                ("tile_grass",         2, 0, Tile.ColliderType.None),
+                ("tile_flowers",       3, 0, Tile.ColliderType.None),
+                ("tile_sand",          4, 0, Tile.ColliderType.None),
+                ("tile_dirt_path",     5, 0, Tile.ColliderType.None),
+                ("tile_wood_deck",     6, 0, Tile.ColliderType.None),
+                ("tile_fence",         7, 0, Tile.ColliderType.Grid),
+                ("tile_rock",          0, 1, Tile.ColliderType.Grid),
+                ("tile_bush",          1, 1, Tile.ColliderType.Grid),
+                ("tile_pebbles",       2, 1, Tile.ColliderType.None)
+            };
+
+            var tileRects = tileDefs.Select(t => CreateSpriteRect(
+                t.name,
+                new Rect(t.col * 32, (1 - t.rowFromTop) * 32, 32, 32),
+                new Vector2(0.5f, 0.5f))).ToList();
+            ConfigureMultipleSpriteSheet(TileSheetPath, tileRects);
+
+            // Single props & 9-slice UI panel
+            ConfigureSingleSprite(CottagePath, new Vector2(0.5f, 0.10f), Vector4.zero);
+            ConfigureSingleSprite(TreePath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            ConfigureSingleSprite(SignpostPath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            ConfigureSingleSprite(UiPanelPath, new Vector2(0.5f, 0.5f), new Vector4(12f, 12f, 12f, 12f));
+
+            // Create Tile assets
+            Directory.CreateDirectory(TilesFolder);
+            var spritesByName = AssetDatabase.LoadAllAssetsAtPath(TileSheetPath)
+                .OfType<Sprite>()
+                .ToDictionary(s => s.name, s => s);
+
+            foreach (var def in tileDefs)
+            {
+                if (!spritesByName.TryGetValue(def.name, out Sprite sprite))
+                {
+                    throw new InvalidOperationException($"Sliced sprite '{def.name}' missing from {TileSheetPath}");
+                }
+
+                string tileAssetPath = $"{TilesFolder}/{def.name}.asset";
+                Tile tile = AssetDatabase.LoadAssetAtPath<Tile>(tileAssetPath);
+                if (tile == null)
+                {
+                    tile = ScriptableObject.CreateInstance<Tile>();
+                    AssetDatabase.CreateAsset(tile, tileAssetPath);
+                }
+
+                tile.sprite = sprite;
+                tile.colliderType = def.colliderType;
+                tile.color = Color.white;
+                EditorUtility.SetDirty(tile);
+            }
+        }
+
+        private static SpriteRect CreateSpriteRect(string name, Rect rect, Vector2 pivot)
+        {
+            return new SpriteRect
+            {
+                name = name,
+                rect = rect,
+                alignment = SpriteAlignment.Custom,
+                pivot = pivot,
+                border = Vector4.zero,
+                spriteID = GUID.Generate()
+            };
+        }
+
+        private static void ConfigureMultipleSpriteSheet(string assetPath, List<SpriteRect> desiredRects)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                throw new InvalidOperationException($"TextureImporter not found at {assetPath}");
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.spritePixelsPerUnit = PixelsPerUnit;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            var dataProvider = factory.GetSpriteEditorDataProviderFromObject(importer);
+            dataProvider.InitSpriteEditorDataProvider();
+
+            var existing = dataProvider.GetSpriteRects()?.ToDictionary(r => r.name, r => r.spriteID)
+                           ?? new Dictionary<string, GUID>();
+            foreach (var rect in desiredRects)
+            {
+                if (existing.TryGetValue(rect.name, out GUID existingGuid))
+                {
+                    rect.spriteID = existingGuid;
+                }
+            }
+
+            dataProvider.SetSpriteRects(desiredRects.ToArray());
+            var nameFileIdProvider = dataProvider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            if (nameFileIdProvider != null)
+            {
+                var pairs = desiredRects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)).ToList();
+                nameFileIdProvider.SetNameFileIdPairs(pairs);
+            }
+
+            dataProvider.Apply();
+            importer.SaveAndReimport();
+        }
+
+        private static void ConfigureSingleSprite(string assetPath, Vector2 pivot, Vector4 border)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                throw new InvalidOperationException($"TextureImporter not found at {assetPath}");
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = PixelsPerUnit;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            settings.spriteBorder = border;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+        }
+
+        private static void ConfigureVietnameseFonts()
+        {
+            var tmpSettings = Resources.Load<TMP_Settings>("TMP Settings");
+            if (tmpSettings == null)
+            {
+                throw new InvalidOperationException("TMP Settings not found in Resources. Import TMP Essential Resources first.");
+            }
+
+            var serializedSettings = new SerializedObject(tmpSettings);
+            var clearDynamicProp = serializedSettings.FindProperty("m_ClearDynamicDataOnBuild");
+            if (clearDynamicProp != null)
+            {
+                clearDynamicProp.boolValue = false;
+                serializedSettings.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            TMP_FontAsset regularSdf = EnsureTmpFontAsset(RegularFontTtfPath, RegularFontAssetPath);
+            TMP_FontAsset semiBoldSdf = EnsureTmpFontAsset(SemiBoldFontTtfPath, SemiBoldFontAssetPath);
+
+            serializedSettings.Update();
+            var defaultFontProp = serializedSettings.FindProperty("m_defaultFontAsset");
+            defaultFontProp.objectReferenceValue = regularSdf;
+
+            var fallbackProp = serializedSettings.FindProperty("m_fallbackFontAssets");
+            bool hasSemiBoldFallback = false;
+            for (int i = 0; i < fallbackProp.arraySize; i++)
+            {
+                if (fallbackProp.GetArrayElementAtIndex(i).objectReferenceValue == semiBoldSdf)
+                {
+                    hasSemiBoldFallback = true;
+                    break;
+                }
+            }
+            if (!hasSemiBoldFallback)
+            {
+                int idx = fallbackProp.arraySize;
+                fallbackProp.InsertArrayElementAtIndex(idx);
+                fallbackProp.GetArrayElementAtIndex(idx).objectReferenceValue = semiBoldSdf;
+            }
+
+            serializedSettings.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(tmpSettings);
+        }
+
+        private static void DisableClearDynamicDataOnBuild(TMP_FontAsset fontAsset)
+        {
+            var serialized = new SerializedObject(fontAsset);
+            var prop = serialized.FindProperty("m_ClearDynamicDataOnBuild");
+            if (prop != null)
+            {
+                prop.boolValue = false;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static TMP_FontAsset EnsureTmpFontAsset(string ttfAssetPath, string sdfAssetPath)
+        {
+            var fontImporter = AssetImporter.GetAtPath(ttfAssetPath) as TrueTypeFontImporter;
+            if (fontImporter != null)
+            {
+                fontImporter.fontTextureCase = FontTextureCase.Dynamic;
+                fontImporter.includeFontData = true;
+                fontImporter.SaveAndReimport();
+            }
+
+            var sourceFont = AssetDatabase.LoadAssetAtPath<Font>(ttfAssetPath);
+            if (sourceFont == null)
+            {
+                throw new InvalidOperationException($"Source font missing at {ttfAssetPath}");
+            }
+
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(sdfAssetPath);
+            if (existing != null)
+            {
+                if (existing.characterTable != null && existing.characterTable.Count > 0)
+                {
+                    DisableClearDynamicDataOnBuild(existing);
+                    PreloadVietnameseGlyphs(existing);
+                    EditorUtility.SetDirty(existing);
+                    return existing;
+                }
+
+                AssetDatabase.DeleteAsset(sdfAssetPath);
+            }
+
+            FontEngine.InitializeFontEngine();
+            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
+                sourceFont,
+                48,
+                5,
+                GlyphRenderMode.SDFAA,
+                1024,
+                1024,
+                AtlasPopulationMode.Dynamic,
+                true);
+
+            if (fontAsset == null)
+            {
+                throw new InvalidOperationException($"Failed to create TMP_FontAsset from {ttfAssetPath}");
+            }
+
+            string baseName = Path.GetFileNameWithoutExtension(sdfAssetPath);
+            fontAsset.name = baseName;
+            AssetDatabase.CreateAsset(fontAsset, sdfAssetPath);
+
+            if (fontAsset.atlasTextures != null && fontAsset.atlasTextures.Length > 0 && fontAsset.atlasTextures[0] != null)
+            {
+                fontAsset.atlasTextures[0].name = baseName + " Atlas";
+                AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
+            }
+
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = baseName + " Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            }
+
+            DisableClearDynamicDataOnBuild(fontAsset);
+            PreloadVietnameseGlyphs(fontAsset);
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+            return fontAsset;
+        }
+
+        private static void PreloadVietnameseGlyphs(TMP_FontAsset fontAsset)
+        {
+            uint[] unicodes = VietnamesePreloadCharacters.Select(c => (uint)c).Distinct().ToArray();
+            bool ok = fontAsset.TryAddCharacters(unicodes, out uint[] missing);
+            if (!ok || (missing != null && missing.Length > 0))
+            {
+                string missingChars = missing == null ? "" : string.Join(",", missing.Select(u => $"U+{u:X4}"));
+                Debug.LogWarning($"[DreamIslandProjectSetup] Font {fontAsset.name} missing glyphs: {missingChars}");
+            }
+            if (fontAsset.atlasTextures != null)
+            {
+                foreach (var tex in fontAsset.atlasTextures)
+                {
+                    if (tex != null) EditorUtility.SetDirty(tex);
+                }
+            }
+            EditorUtility.SetDirty(fontAsset);
+        }
+    }
+}

@@ -2,8 +2,11 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!78 &1
 TagManager:
-  serializedVersion: 2
-  tags: []
+  serializedVersion: 3
+  tags:
+  - Player
+  - Interactable
+  - IslandBounds
   layers:
   - Default
   - TransparentFX
@@ -11,10 +14,10 @@ TagManager:
   - 
   - Water
   - UI
-  - 
-  - 
-  - 
-  - 
+  - Player
+  - Obstacles
+  - Interactable
+  - WorldBounds
   - 
   - 
   - 
@@ -41,3 +44,24 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Water
+    uniqueID: 1001
+    locked: 0
+  - name: Ground
+    uniqueID: 1002
+    locked: 0
+  - name: GroundDetail
+    uniqueID: 1003
+    locked: 0
+  - name: WorldActors
+    uniqueID: 1004
+    locked: 0
+  - name: OverheadVFX
+    uniqueID: 1005
+    locked: 0
+  - name: WorldUI
+    uniqueID: 1006
+    locked: 0
+  m_RenderingLayers:
+  - Default
+  m_MigratedRenderPipelines: []

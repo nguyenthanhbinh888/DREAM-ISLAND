@@ -9,7 +9,8 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 
 | Asset Name | File Path | Author / Source | License | URL / Origin | Status |
 |---|---|---|---|---|---|
-| *(Đang cập nhật ở M0.5)* | — | — | — | — | `PENDING` |
+| Inter Regular | `Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf` (+ `Inter-Regular SDF.asset`) | The Inter Project Authors (Rasmus Andersson), bundled with Unity 6000.6.5f1 Editor (`Inter-LICENSE.txt`) | SIL Open Font License 1.1 | https://github.com/rsms/inter | `ACTIVE_FINAL` |
+| Inter SemiBold | `Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf` (+ `Inter-SemiBold SDF.asset`) | The Inter Project Authors (Rasmus Andersson), bundled with Unity 6000.6.5f1 Editor (`Inter-LICENSE.txt`) | SIL Open Font License 1.1 | https://github.com/rsms/inter | `ACTIVE_FINAL` |
 
 ---
 
@@ -17,7 +18,12 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 
 | Asset Name | File Path | Type | Author / Source | License | Prototype / Final |
 |---|---|---|---|---|---|
-| *(Sẽ ghi khi tạo asset M1+)* | — | — | — | — | `PENDING` |
+| Player Character Sheet (M1) | `Assets/_DreamIsland/Art/Characters/spr_char_player_prototype.png` | 128x128 (4x4 @ 32x32, 32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Island Tile Sheet (M1) | `Assets/_DreamIsland/Art/Environment/spr_tile_island_prototype.png` | 256x64 (8x2 @ 32x32, 32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Cozy Cottage (M1) | `Assets/_DreamIsland/Art/Environment/spr_world_cottage_prototype.png` | 96x96 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Island Tree (M1) | `Assets/_DreamIsland/Art/Environment/spr_world_tree_prototype.png` | 64x64 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Wooden Signpost (M1) | `Assets/_DreamIsland/Art/Environment/spr_world_signpost_prototype.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Cozy UI Panel 9-Slice (M1) | `Assets/_DreamIsland/Art/UI/spr_ui_panel_prototype.png` | 48x48 (9-slice 12px) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.2/M7.4 |
 
 ---
 
