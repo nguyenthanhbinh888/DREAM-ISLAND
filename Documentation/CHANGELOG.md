@@ -70,3 +70,18 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - `DreamIslandValidator`: Pass (0 errors).
 - EditMode Tests: `30/30` Passed (M1 + M2 + M3 + M4).
 - PlayMode Tests: `15/15` Passed (M1 + M2 + M3 + M4), `0` compiler warnings.
+
+---
+
+## [0.6.0-m5] - 2026-11-27 — Milestone 5: Decoration & Island Progression (Gate B Complete)
+### Added
+- Grid & Placement Domain (`Scripts/Building/`): `PlacedObjectState` (`ComputeOccupiedCells`, hỗ trợ multi-cell & xoay `0..3`), `GridOccupancyService`, `PlacementValidator` (`IPlacementEnvironment` + `InMemoryPlacementEnvironment` + `ScenePlacementEnvironment`), `PlacementService` (Place atomic, Move với rollback, Remove hoàn trả 100% và bảo vệ đầy túi `QA-050..055`), `FurnitureDefinition`, `FurnitureDatabase`.
+- 6 MVP Furniture Items & Shop Integration: `furn_chair` (1x1, 15G), `furn_table` (1x1, 25G), `furn_flower_pot` (1x1, 20G), `furn_garden_lamp` (1x1, 30G), `furn_wooden_fence` (1x1, 15G), `furn_stone_bench` (2x1 có thể xoay `R` -> 1x2, 45G) với sprite 32 PPU (`Art/Furniture/spr_furn_*.png`), world prefabs (`Prefabs/World/Furniture/*.prefab`), đăng ký trong `ItemDatabase.asset` & `ShopCatalog.asset`.
+- Placement Presentation & World Progression: `PlacementGhostView` (tint xanh/đỏ trên layer `WorldUI`), `PlacementController` (`Left Click` đặt, `R` xoay, `Right Click`/`Esc` hủy giữ nguyên item, kết nối `PlayerToolController` & `ToastFeedbackUI`), `PlacedFurniture` (`[E]` thu hồi hoàn trả), cùng `AreaGate` (`Prefabs/World/BridgeGate.prefab`, `30G + 2 Gỗ + 2 Đá`) nối `Home Cove` sang khu `Meadow Farm` mở rộng phía Đông trong `Game.unity` (sprite cầu gãy/khôi phục `spr_world_bridge_*.png`).
+- Quest & Save/Load Wiring: `GameBootstrapper` kết nối `PlacementService.ObjectPlaced -> Q05` và `AreaGate.AreaUnlocked -> Q06` (hoàn tất đủ chuỗi 6 nhiệm vụ M1–M5), mở rộng `GameSaveData` & `SaveService` lưu/tải `placedObjects` và `unlockedAreaIds` (`QA-056`).
+- Tooling & Tests: `M5SceneAndAssetBuilder.cs`, mở rộng `DreamIslandProjectSetup.cs`, `DreamIslandValidator.cs`, `ASSET_CREDITS.md`, `M5DomainTests.cs` (4 EditMode tests) & `M5IntegrationTests.cs` (2 PlayMode tests).
+
+### Verified (Gate B — AC-020..AC-026 Covered)
+- `DreamIslandValidator`: Pass (0 errors).
+- EditMode Tests: `34/34` Passed (M1 + M2 + M3 + M4 + M5).
+- PlayMode Tests: `17/17` Passed (M1 + M2 + M3 + M4 + M5), `0` compiler warnings.

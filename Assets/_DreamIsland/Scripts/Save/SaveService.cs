@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DreamIsland.Building;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
 using DreamIsland.Inventory;
@@ -22,6 +23,9 @@ namespace DreamIsland.Save
         private FarmingService _farmingService;
         private EconomyService _economyService;
         private QuestService _questService;
+        private PlacementService _placementService;
+        private Func<IReadOnlyList<string>> _getUnlockedAreas;
+        private Action<IEnumerable<string>> _restoreUnlockedAreas;
 
         public string SavePath => _repository.SavePath;
         public bool HasSaveFile => _repository.Exists();
@@ -37,7 +41,10 @@ namespace DreamIsland.Save
             GameClock gameClock = null,
             FarmingService farmingService = null,
             EconomyService economyService = null,
-            QuestService questService = null)
+            QuestService questService = null,
+            PlacementService placementService = null,
+            Func<IReadOnlyList<string>> getUnlockedAreas = null,
+            Action<IEnumerable<string>> restoreUnlockedAreas = null)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
@@ -47,18 +54,27 @@ namespace DreamIsland.Save
             _farmingService = farmingService;
             _economyService = economyService;
             _questService = questService;
+            _placementService = placementService;
+            _getUnlockedAreas = getUnlockedAreas;
+            _restoreUnlockedAreas = restoreUnlockedAreas;
         }
 
         public void BindWorldSystems(
             GameClock gameClock,
             FarmingService farmingService,
             EconomyService economyService = null,
-            QuestService questService = null)
+            QuestService questService = null,
+            PlacementService placementService = null,
+            Func<IReadOnlyList<string>> getUnlockedAreas = null,
+            Action<IEnumerable<string>> restoreUnlockedAreas = null)
         {
             _gameClock = gameClock;
             _farmingService = farmingService;
             if (economyService != null) _economyService = economyService;
             if (questService != null) _questService = questService;
+            if (placementService != null) _placementService = placementService;
+            if (getUnlockedAreas != null) _getUnlockedAreas = getUnlockedAreas;
+            if (restoreUnlockedAreas != null) _restoreUnlockedAreas = restoreUnlockedAreas;
         }
 
         public GameSaveData CaptureSnapshot()
@@ -78,7 +94,9 @@ namespace DreamIsland.Save
                 inventorySlots = new List<InventorySlotSaveData>(),
                 cropPlots = new List<CropPlotSaveData>(),
                 quests = new List<QuestSaveData>(),
-                processedQuestEventIds = new List<string>()
+                processedQuestEventIds = new List<string>(),
+                placedObjects = new List<PlacedObjectSaveData>(),
+                unlockedAreaIds = new List<string>()
             };
 
             InventorySlotState[] slots = _inventory.GetSlotsSnapshot();
@@ -137,6 +155,38 @@ namespace DreamIsland.Save
                 foreach (string eventId in _questService.GetProcessedEventIds())
                 {
                     data.processedQuestEventIds.Add(eventId);
+                }
+            }
+
+            if (_placementService != null)
+            {
+                List<PlacedObjectState> placed = _placementService.GetAllSnapshots();
+                for (int i = 0; i < placed.Count; i++)
+                {
+                    PlacedObjectState p = placed[i];
+                    data.placedObjects.Add(new PlacedObjectSaveData
+                    {
+                        instanceId = p.InstanceId,
+                        furnitureId = p.FurnitureId,
+                        cellX = p.OriginCell.x,
+                        cellY = p.OriginCell.y,
+                        rotationSteps = p.RotationSteps
+                    });
+                }
+            }
+
+            if (_getUnlockedAreas != null)
+            {
+                IReadOnlyList<string> areas = _getUnlockedAreas();
+                if (areas != null)
+                {
+                    for (int i = 0; i < areas.Count; i++)
+                    {
+                        if (!string.IsNullOrWhiteSpace(areas[i]))
+                        {
+                            data.unlockedAreaIds.Add(areas[i]);
+                        }
+                    }
                 }
             }
 
@@ -228,6 +278,28 @@ namespace DreamIsland.Save
                 }
 
                 _questService.LoadStates(questStates, data.processedQuestEventIds);
+            }
+
+            // Restore unlocked areas BEFORE placed objects so Meadow Farm cells exist when objects reload
+            _restoreUnlockedAreas?.Invoke(data.unlockedAreaIds ?? new List<string>());
+
+            if (_placementService != null)
+            {
+                var placedStates = new List<PlacedObjectState>(data.placedObjects?.Count ?? 0);
+                if (data.placedObjects != null)
+                {
+                    for (int i = 0; i < data.placedObjects.Count; i++)
+                    {
+                        PlacedObjectSaveData saved = data.placedObjects[i];
+                        placedStates.Add(new PlacedObjectState(
+                            saved.instanceId,
+                            saved.furnitureId,
+                            new Vector2Int(saved.cellX, saved.cellY),
+                            saved.rotationSteps));
+                    }
+                }
+
+                _placementService.LoadStates(placedStates);
             }
 
             statusMessage = skippedUnknown > 0

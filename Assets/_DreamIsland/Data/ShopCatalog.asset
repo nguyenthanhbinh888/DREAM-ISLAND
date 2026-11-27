@@ -22,3 +22,21 @@ MonoBehaviour:
   - itemId: seed_strawberry
     buyPriceOverride: 0
     maxStock: -1
+  - itemId: furn_chair
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_table
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_flower_pot
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_garden_lamp
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_wooden_fence
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_stone_bench
+    buyPriceOverride: 0
+    maxStock: -1

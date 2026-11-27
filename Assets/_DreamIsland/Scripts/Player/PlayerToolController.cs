@@ -131,6 +131,11 @@ namespace DreamIsland.Player
                 t => t.Priority);
 
             ToolType activeTool = ResolveEquippedTool();
+            if (EquippedItemCategory == ItemCategory.Furniture)
+            {
+                return false;
+            }
+
             if (target == null)
             {
                 if (activeTool == ToolType.Hoe ||

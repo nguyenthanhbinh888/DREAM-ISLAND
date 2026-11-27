@@ -42,6 +42,15 @@ namespace DreamIsland.Editor
         public const string GoldCoinIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_gold_coin.png";
         public const string QuestScrollIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_quest_icon.png";
 
+        public const string FurnChairPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_chair.png";
+        public const string FurnTablePath = "Assets/_DreamIsland/Art/Furniture/spr_furn_table.png";
+        public const string FurnFlowerPotPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_flower_pot.png";
+        public const string FurnGardenLampPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_garden_lamp.png";
+        public const string FurnWoodenFencePath = "Assets/_DreamIsland/Art/Furniture/spr_furn_wooden_fence.png";
+        public const string FurnStoneBenchPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_stone_bench.png";
+        public const string BridgeBrokenPath = "Assets/_DreamIsland/Art/Environment/spr_world_bridge_broken.png";
+        public const string BridgeRestoredPath = "Assets/_DreamIsland/Art/Environment/spr_world_bridge_restored.png";
+
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
         public const string RegularFontAssetPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular SDF.asset";
@@ -340,6 +349,15 @@ namespace DreamIsland.Editor
             ConfigureSingleSprite(ShopStandSpritePath, new Vector2(0.5f, 0.12f), Vector4.zero);
             ConfigureSingleSprite(GoldCoinIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
             ConfigureSingleSprite(QuestScrollIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
+
+            ConfigureSingleSprite(FurnChairPath, new Vector2(0.5f, 0.42f), Vector4.zero);
+            ConfigureSingleSprite(FurnTablePath, new Vector2(0.5f, 0.42f), Vector4.zero);
+            ConfigureSingleSprite(FurnFlowerPotPath, new Vector2(0.5f, 0.38f), Vector4.zero);
+            ConfigureSingleSprite(FurnGardenLampPath, new Vector2(0.5f, 0.25f), Vector4.zero);
+            ConfigureSingleSprite(FurnWoodenFencePath, new Vector2(0.5f, 0.38f), Vector4.zero);
+            ConfigureSingleSprite(FurnStoneBenchPath, new Vector2(0.5f, 0.50f), Vector4.zero);
+            ConfigureSingleSprite(BridgeBrokenPath, new Vector2(0.5f, 0.50f), Vector4.zero);
+            ConfigureSingleSprite(BridgeRestoredPath, new Vector2(0.5f, 0.50f), Vector4.zero);
 
             // Create Tile assets
             Directory.CreateDirectory(TilesFolder);

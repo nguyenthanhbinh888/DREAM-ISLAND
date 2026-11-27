@@ -55,6 +55,8 @@ MonoBehaviour:
   m_ToolController: {fileID: 0}
   m_BedInteractable: {fileID: 0}
   m_ShopPanel: {fileID: 0}
+  m_PlacementController: {fileID: 0}
+  m_AreaGate: {fileID: 0}
   m_AutoHideSeconds: 2.4
 --- !u!1 &5157290876592669193
 GameObject:

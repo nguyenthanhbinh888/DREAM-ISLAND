@@ -33,6 +33,8 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | Cozy Bed & Tile Highlight (M3) | `spr_world_bed_prototype.png`, `spr_world_tile_highlight.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.4 |
 | Island Shop Stand (M4) | `Assets/_DreamIsland/Art/Environment/spr_world_shop_stand_prototype.png` | 64x48 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
 | UI Gold Coin & Quest Scroll (M4) | `Assets/_DreamIsland/Art/UI/spr_ui_gold_coin.png`, `spr_ui_quest_icon.png` | 32x32 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay/polish ở M7.2/M7.4 |
+| Furniture Set 6 items (M5) | `Assets/_DreamIsland/Art/Furniture/spr_furn_*.png` (Chair, Table, FlowerPot, GardenLamp, WoodenFence 32x32; StoneBench 64x32) | 32 PPU | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
+| Bridge Gate Broken & Restored (M5) | `Assets/_DreamIsland/Art/Environment/spr_world_bridge_broken.png`, `spr_world_bridge_restored.png` | 96x64 (32 PPU) | Self-generated in-project via Python Pillow script | Project-owned / CC0 | `[PROTOTYPE]` — Thay bằng art hoàn chỉnh ở M7.4 |
 
 ---
 

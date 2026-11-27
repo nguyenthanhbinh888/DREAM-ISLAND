@@ -1,3 +1,4 @@
+using DreamIsland.Building;
 using DreamIsland.Player;
 using DreamIsland.Quest;
 using DreamIsland.Save;
@@ -22,6 +23,8 @@ namespace DreamIsland.UI
         [SerializeField] private PlayerToolController m_ToolController;
         [SerializeField] private BedInteractable m_BedInteractable;
         [SerializeField] private ShopPanelUI m_ShopPanel;
+        [SerializeField] private PlacementController m_PlacementController;
+        [SerializeField] private AreaGate m_AreaGate;
         [SerializeField] private float m_AutoHideSeconds = 2.4f;
 
         private SaveService _saveService;
@@ -51,19 +54,17 @@ namespace DreamIsland.UI
             SaveService saveService,
             BedInteractable bedInteractable = null,
             ShopPanelUI shopPanel = null,
-            QuestService questService = null)
+            QuestService questService = null,
+            PlacementController placementController = null,
+            AreaGate areaGate = null)
         {
             UnbindEvents();
             m_ToolController = toolController;
             _saveService = saveService;
-            if (bedInteractable != null)
-            {
-                m_BedInteractable = bedInteractable;
-            }
-            if (shopPanel != null)
-            {
-                m_ShopPanel = shopPanel;
-            }
+            if (bedInteractable != null) m_BedInteractable = bedInteractable;
+            if (shopPanel != null) m_ShopPanel = shopPanel;
+            if (placementController != null) m_PlacementController = placementController;
+            if (areaGate != null) m_AreaGate = areaGate;
             _questService = questService;
             BindEvents();
         }
@@ -146,6 +147,18 @@ namespace DreamIsland.UI
                 m_ShopPanel.TransactionFeedback += OnFeedback;
             }
 
+            if (m_PlacementController != null)
+            {
+                m_PlacementController.PlacementFeedback -= OnFeedback;
+                m_PlacementController.PlacementFeedback += OnFeedback;
+            }
+
+            if (m_AreaGate != null)
+            {
+                m_AreaGate.GateFeedback -= OnFeedback;
+                m_AreaGate.GateFeedback += OnFeedback;
+            }
+
             if (_questService != null)
             {
                 _questService.QuestReadyToClaim -= OnQuestNotification;
@@ -178,6 +191,16 @@ namespace DreamIsland.UI
             if (m_ShopPanel != null)
             {
                 m_ShopPanel.TransactionFeedback -= OnFeedback;
+            }
+
+            if (m_PlacementController != null)
+            {
+                m_PlacementController.PlacementFeedback -= OnFeedback;
+            }
+
+            if (m_AreaGate != null)
+            {
+                m_AreaGate.GateFeedback -= OnFeedback;
             }
 
             if (_questService != null)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DreamIsland.Building;
 using DreamIsland.Core;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
@@ -188,6 +189,7 @@ namespace DreamIsland.Editor
             ValidateM2DatabaseAndSceneNodes(scene, toolCtrl, errors);
             ValidateM3Systems(scene, bootstrapper, errors);
             ValidateM4Systems(scene, bootstrapper, errors);
+            ValidateM5Systems(scene, bootstrapper, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -628,6 +630,111 @@ namespace DreamIsland.Editor
                     if (prop == null || prop.objectReferenceValue == null)
                     {
                         errors.Add($"GameBootstrapper is missing M4 reference '{propName}'.");
+                    }
+                }
+            }
+        }
+
+        private static void ValidateM5Systems(Scene scene, GameBootstrapper bootstrapper, List<string> errors)
+        {
+            ItemDatabase itemDb = AssetDatabase.LoadAssetAtPath<ItemDatabase>(M2SceneAndAssetBuilder.ItemDatabasePath);
+            ShopCatalogDefinition shopCatalog = AssetDatabase.LoadAssetAtPath<ShopCatalogDefinition>(M4SceneAndAssetBuilder.ShopCatalogPath);
+            FurnitureDatabase furnDb = AssetDatabase.LoadAssetAtPath<FurnitureDatabase>(M5SceneAndAssetBuilder.FurnitureDatabasePath);
+
+            if (furnDb == null)
+            {
+                errors.Add($"Missing FurnitureDatabase asset at {M5SceneAndAssetBuilder.FurnitureDatabasePath}");
+            }
+            else
+            {
+                foreach (string err in furnDb.Validate(itemDb, shopCatalog))
+                {
+                    errors.Add($"FurnitureDatabase: {err}");
+                }
+
+                string[] requiredFurniture =
+                {
+                    "furn_chair", "furn_table", "furn_flower_pot",
+                    "furn_garden_lamp", "furn_wooden_fence", "furn_stone_bench"
+                };
+                foreach (string furnId in requiredFurniture)
+                {
+                    if (!furnDb.TryGetDefinition(furnId, out _))
+                    {
+                        errors.Add($"FurnitureDatabase is missing required M5 furniture '{furnId}'.");
+                    }
+                }
+            }
+
+            var placementCtrl = ValidateSceneComponent<PlacementController>(scene, errors);
+            var ghostView = ValidateSceneComponent<PlacementGhostView>(scene, errors);
+            var meadowGate = ValidateSceneComponent<AreaGate>(scene, errors);
+
+            int interactableLayer = LayerMask.NameToLayer("Interactable");
+            int obstaclesLayer = LayerMask.NameToLayer("Obstacles");
+
+            if (placementCtrl != null)
+            {
+                var serPlace = new SerializedObject(placementCtrl);
+                if (serPlace.FindProperty("m_FurnitureDatabase")?.objectReferenceValue == null ||
+                    serPlace.FindProperty("m_GhostView")?.objectReferenceValue == null ||
+                    serPlace.FindProperty("m_PlacedRoot")?.objectReferenceValue == null ||
+                    serPlace.FindProperty("m_InputController")?.objectReferenceValue == null ||
+                    serPlace.FindProperty("m_PlayerMotor")?.objectReferenceValue == null)
+                {
+                    errors.Add("PlacementController is missing one or more required serialized references.");
+                }
+            }
+
+            if (ghostView != null)
+            {
+                var serGhost = new SerializedObject(ghostView);
+                if (serGhost.FindProperty("m_Renderer")?.objectReferenceValue == null)
+                {
+                    errors.Add("PlacementGhostView is missing m_Renderer.");
+                }
+            }
+
+            if (meadowGate != null)
+            {
+                if (meadowGate.gameObject.layer != interactableLayer)
+                {
+                    errors.Add("AreaGate must be on Interactable layer.");
+                }
+
+                Collider2D triggerCol = meadowGate.GetComponent<Collider2D>();
+                if (triggerCol == null || !triggerCol.isTrigger)
+                {
+                    errors.Add("AreaGate requires a trigger Collider2D.");
+                }
+
+                bool hasGateBlocker = meadowGate.GetComponentsInChildren<Collider2D>(true)
+                    .Any(c => c != triggerCol && !c.isTrigger && c.gameObject.layer == obstaclesLayer);
+                if (!hasGateBlocker)
+                {
+                    errors.Add("AreaGate requires a solid child Collider2D on Obstacles layer.");
+                }
+            }
+
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] bootProps =
+                {
+                    "m_FurnitureDatabase",
+                    "m_PlacementController",
+                    "m_MeadowGate",
+                    "m_WaterTilemap",
+                    "m_GroundTilemap",
+                    "m_ObstacleTilemap"
+                };
+
+                foreach (string propName in bootProps)
+                {
+                    SerializedProperty prop = serBoot.FindProperty(propName);
+                    if (prop == null || prop.objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing M5 reference '{propName}'.");
                     }
                 }
             }

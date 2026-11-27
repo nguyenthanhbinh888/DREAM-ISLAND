@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f6d2c1e3e97db140b4d0c136305418f, type: 3}
+  m_Name: furn_flower_pot
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Inventory.ItemDefinition
+  m_ItemId: furn_flower_pot
+  m_DisplayName: "Ch\u1EADu hoa \u0111\u1EA3o"
+  m_Description: "Ch\u1EADu \u0111\u1EA5t nung v\u1EDBi c\u1EE5m hoa d\u1EA1i r\u1EF1c r\u1EE1 (1x1)."
+  m_Icon: {fileID: 21300000, guid: 1d90cc79abc47d54a9a957238a43a16c, type: 3}
+  m_Category: 5
+  m_ToolType: 0
+  m_EnergyCost: 0
+  m_MaxStack: 99
+  m_BuyPrice: 20
+  m_SellPrice: 10
+  m_IsSellable: 1
+  m_WorldPrefab: {fileID: 4256933989201197168, guid: 1a6fa09b18dd6e74d9540afb090f054b, type: 3}

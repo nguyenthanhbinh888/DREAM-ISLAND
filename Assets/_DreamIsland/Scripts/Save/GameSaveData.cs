@@ -43,6 +43,19 @@ namespace DreamIsland.Save
     }
 
     /// <summary>
+    /// Serializable placed furniture/decoration entry without UnityEngine.Object references.
+    /// </summary>
+    [Serializable]
+    public struct PlacedObjectSaveData
+    {
+        public string instanceId;
+        public string furnitureId;
+        public int cellX;
+        public int cellY;
+        public int rotationSteps;
+    }
+
+    /// <summary>
     /// Root JSON DTO for DREAM ISLAND local saves (schemaVersion = 1).
     /// </summary>
     [Serializable]
@@ -63,5 +76,7 @@ namespace DreamIsland.Save
         public List<CropPlotSaveData> cropPlots = new List<CropPlotSaveData>();
         public List<QuestSaveData> quests = new List<QuestSaveData>();
         public List<string> processedQuestEventIds = new List<string>();
+        public List<PlacedObjectSaveData> placedObjects = new List<PlacedObjectSaveData>();
+        public List<string> unlockedAreaIds = new List<string>();
     }
 }

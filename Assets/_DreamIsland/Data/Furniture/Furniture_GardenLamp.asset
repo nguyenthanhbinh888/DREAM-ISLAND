@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449636c655171d94a842ed73f62b8173, type: 3}
+  m_Name: Furniture_GardenLamp
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Building.FurnitureDefinition
+  m_FurnitureId: furn_garden_lamp
+  m_DisplayName: "\u0110\xE8n s\xE2n v\u01B0\u1EDDn"
+  m_Description: "C\u1ED9t \u0111\xE8n s\u1EAFt chi\u1EBFu s\xE1ng \u1EA5m \xE1p cho l\u1ED1i \u0111i \u0111\u1EA3o (1x1)."
+  m_FootprintSize: {x: 1, y: 1}
+  m_CanRotate: 0
+  m_BuyPrice: 30
+  m_SellPrice: 15
+  m_PreviewSprite: {fileID: 21300000, guid: aa68c09353828c944a0d670d6a5a549d, type: 3}
+  m_WorldPrefab: {fileID: 761910004204453912, guid: 057575b19ce4b5046a27a5b17c96e465, type: 3}

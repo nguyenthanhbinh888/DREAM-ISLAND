@@ -1,3 +1,4 @@
+using DreamIsland.Building;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
 using DreamIsland.Interaction;
@@ -8,7 +9,9 @@ using DreamIsland.Save;
 using DreamIsland.TimeSystem;
 using DreamIsland.UI;
 using DreamIsland.World;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace DreamIsland.Core
 {
@@ -50,6 +53,14 @@ namespace DreamIsland.Core
         [SerializeField] private ShopPanelUI m_ShopPanelUI;
         [SerializeField] private QuestJournalUI m_QuestJournalUI;
 
+        [Header("M5 Decoration & Island Progression References")]
+        [SerializeField] private FurnitureDatabase m_FurnitureDatabase;
+        [SerializeField] private PlacementController m_PlacementController;
+        [SerializeField] private AreaGate m_MeadowGate;
+        [SerializeField] private Tilemap m_WaterTilemap;
+        [SerializeField] private Tilemap m_GroundTilemap;
+        [SerializeField] private Tilemap m_ObstacleTilemap;
+
         private ISaveRepository _saveRepositoryOverride;
         private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
         private int _progressionEventSeq;
@@ -62,6 +73,8 @@ namespace DreamIsland.Core
         public EconomyService EconomyService { get; private set; }
         public ShopService ShopService { get; private set; }
         public QuestService QuestService { get; private set; }
+        public GridOccupancyService GridOccupancyService { get; private set; }
+        public PlacementService PlacementService { get; private set; }
         public SaveService SaveService { get; private set; }
 
         private void Awake()
@@ -88,6 +101,20 @@ namespace DreamIsland.Core
                 : new InMemoryQuestCatalog();
             QuestService = new QuestService(questCatalog, EconomyService, InventoryService, catalog);
 
+            IFurnitureCatalog furnCatalog = m_FurnitureDatabase != null
+                ? (IFurnitureCatalog)m_FurnitureDatabase
+                : new InMemoryFurnitureCatalog();
+            GridOccupancyService = new GridOccupancyService();
+            var placementEnv = new ScenePlacementEnvironment(
+                m_WaterTilemap,
+                m_GroundTilemap,
+                m_ObstacleTilemap,
+                FarmingService,
+                m_MeadowGate,
+                m_PlayerMotor != null ? m_PlayerMotor.transform : null);
+            var placementValidator = new PlacementValidator(furnCatalog, GridOccupancyService, placementEnv);
+            PlacementService = new PlacementService(furnCatalog, GridOccupancyService, placementValidator, InventoryService);
+
             ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository();
             SaveService = new SaveService(
                 repo,
@@ -97,7 +124,10 @@ namespace DreamIsland.Core
                 GameClock,
                 FarmingService,
                 EconomyService,
-                QuestService);
+                QuestService,
+                PlacementService,
+                GetUnlockedAreaIds,
+                RestoreUnlockedAreaIds);
 
             WireDependencies();
         }
@@ -152,7 +182,10 @@ namespace DreamIsland.Core
                     GameClock,
                     FarmingService,
                     EconomyService,
-                    QuestService);
+                    QuestService,
+                    PlacementService,
+                    GetUnlockedAreaIds,
+                    RestoreUnlockedAreaIds);
                 WireUiServices();
             }
         }
@@ -223,6 +256,22 @@ namespace DreamIsland.Core
             m_QuestJournalUI = questJournalUI;
         }
 
+        public void ConfigureM5References(
+            FurnitureDatabase furnitureDatabase,
+            PlacementController placementController,
+            AreaGate meadowGate,
+            Tilemap waterTilemap,
+            Tilemap groundTilemap,
+            Tilemap obstacleTilemap)
+        {
+            m_FurnitureDatabase = furnitureDatabase;
+            m_PlacementController = placementController;
+            m_MeadowGate = meadowGate;
+            m_WaterTilemap = waterTilemap;
+            m_GroundTilemap = groundTilemap;
+            m_ObstacleTilemap = obstacleTilemap;
+        }
+
         private void WireDependencies()
         {
             m_PlayerInput?.SetGameStateService(GameStateService);
@@ -231,6 +280,8 @@ namespace DreamIsland.Core
             m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
             m_BedInteractable?.SetSleepCallback(PerformSleepAndAutoSave);
             m_ShopStand?.SetOpenShopCallback(OpenShopPanel);
+            m_MeadowGate?.SetDependencies(EconomyService, InventoryService);
+            m_PlacementController?.SetDependencies(PlacementService, GameStateService, InventoryService, m_ItemDatabase);
 
             if (m_CameraFollow != null && m_PlayerMotor != null)
             {
@@ -263,7 +314,7 @@ namespace DreamIsland.Core
 
             m_HotbarUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService, m_InventoryPanelUI);
             m_InventoryPanelUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService);
-            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable, m_ShopPanelUI, QuestService);
+            m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable, m_ShopPanelUI, QuestService, m_PlacementController, m_MeadowGate);
             m_HudClockView?.SetDependencies(GameClock, GameStateService);
             m_TileHighlightView?.SetDependencies(GameStateService, FarmingService);
             m_HudGoldView?.SetDependencies(EconomyService);
@@ -304,6 +355,16 @@ namespace DreamIsland.Core
                 ShopService.ItemBought += HandleShopItemBought;
                 ShopService.ItemSold += HandleShopItemSold;
             }
+
+            if (PlacementService != null)
+            {
+                PlacementService.ObjectPlaced += HandleObjectPlaced;
+            }
+
+            if (m_MeadowGate != null)
+            {
+                m_MeadowGate.AreaUnlocked += HandleAreaUnlocked;
+            }
         }
 
         private void UnbindProgressionEvents()
@@ -331,6 +392,16 @@ namespace DreamIsland.Core
             {
                 ShopService.ItemBought -= HandleShopItemBought;
                 ShopService.ItemSold -= HandleShopItemSold;
+            }
+
+            if (PlacementService != null)
+            {
+                PlacementService.ObjectPlaced -= HandleObjectPlaced;
+            }
+
+            if (m_MeadowGate != null)
+            {
+                m_MeadowGate.AreaUnlocked -= HandleAreaUnlocked;
             }
         }
 
@@ -369,6 +440,48 @@ namespace DreamIsland.Core
         private void HandleShopItemSold(string itemId, int quantity, int _)
         {
             QuestService?.RecordEvent(QuestObjectiveType.SellItem, itemId, quantity, $"sell_{itemId}_{++_progressionEventSeq}");
+        }
+
+        private void HandleObjectPlaced(PlacedObjectState state)
+        {
+            if (state == null || QuestService == null) return;
+            QuestService.RecordEvent(QuestObjectiveType.PlaceDecoration, state.FurnitureId, 1, $"place_{state.InstanceId}");
+        }
+
+        private void HandleAreaUnlocked(string areaId)
+        {
+            if (string.IsNullOrWhiteSpace(areaId) || QuestService == null) return;
+            QuestService.RecordEvent(QuestObjectiveType.UnlockArea, areaId, 1, $"unlock_{areaId}");
+        }
+
+        private IReadOnlyList<string> GetUnlockedAreaIds()
+        {
+            var list = new List<string>(1);
+            if (m_MeadowGate != null && m_MeadowGate.IsUnlocked && !string.IsNullOrWhiteSpace(m_MeadowGate.AreaId))
+            {
+                list.Add(m_MeadowGate.AreaId);
+            }
+            return list;
+        }
+
+        private void RestoreUnlockedAreaIds(IEnumerable<string> unlockedIds)
+        {
+            if (m_MeadowGate == null) return;
+
+            bool shouldUnlock = false;
+            if (unlockedIds != null)
+            {
+                foreach (string id in unlockedIds)
+                {
+                    if (string.Equals(id, m_MeadowGate.AreaId, System.StringComparison.Ordinal))
+                    {
+                        shouldUnlock = true;
+                        break;
+                    }
+                }
+            }
+
+            m_MeadowGate.LoadUnlockedState(shouldUnlock);
         }
 
         public string PerformSleepAndAutoSave()
@@ -516,6 +629,11 @@ namespace DreamIsland.Core
             if (m_QuestJournalUI != null && m_QuestJournalUI.IsOpen)
             {
                 m_QuestJournalUI.Close();
+                return;
+            }
+
+            if (m_PlacementController != null && m_PlacementController.CancelActivePlacement(notifyFeedback: true))
+            {
                 return;
             }
 
