@@ -11,7 +11,7 @@ namespace DreamIsland.UI
     /// <summary>
     /// Full 24-slot Inventory panel supporting inspection, slot swap/merge, and UI state locking.
     /// </summary>
-    public sealed class InventoryPanelUI : MonoBehaviour
+    public sealed class InventoryPanelUI : MonoBehaviour, IManagedPanel
     {
         [SerializeField] private GameObject m_PanelRoot;
         [SerializeField] private SlotViewUI[] m_SlotViews = Array.Empty<SlotViewUI>();
@@ -26,6 +26,7 @@ namespace DreamIsland.UI
         private int _inspectedSlotIndex;
         private int _swapSourceIndex = -1;
 
+        public string PanelId => "inventory";
         public bool IsOpen => m_PanelRoot != null && m_PanelRoot.activeSelf;
         public int SlotViewCount => m_SlotViews != null ? m_SlotViews.Length : 0;
 

@@ -911,7 +911,7 @@ namespace DreamIsland.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void ConfigureEventSystemModule(InputSystemUIInputModule uiModule)
+        internal static void ConfigureEventSystemModule(InputSystemUIInputModule uiModule)
         {
             var inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
             var refs = new Dictionary<string, InputActionReference>();

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2887e80ca5e93894fabd51b965ddda0f, type: 3}
+  m_Name: AudioCatalog
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Audio.AudioCatalogDefinition
+  m_BgmMorning: {fileID: 8300000, guid: 78ee25faa42962d48b33309d975e319b, type: 3}
+  m_AmbienceShore: {fileID: 8300000, guid: aa6f6d3515aeffb4e8ca2fe4d7c06328, type: 3}
+  m_UiClick: {fileID: 8300000, guid: be0ca888dc4853c488afd1b65b71c02f, type: 3}
+  m_ToolSwing: {fileID: 8300000, guid: 8bfa7033fa1c60644a53c822bf6666ec, type: 3}
+  m_FarmTill: {fileID: 8300000, guid: d0fa352ac8a39114d8581a79c39c354c, type: 3}
+  m_FarmWater: {fileID: 8300000, guid: cf18db0aa09d3c149ab9cae64269a312, type: 3}
+  m_Harvest: {fileID: 8300000, guid: 4ef34a19cd83726439f051f1fedf1d61, type: 3}
+  m_ShopCoin: {fileID: 8300000, guid: d95c8248c3820f2489722dad2f5ea199, type: 3}
+  m_QuestComplete: {fileID: 8300000, guid: 025030a62653871499570e06129f71fc, type: 3}

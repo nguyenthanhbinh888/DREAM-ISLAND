@@ -12,7 +12,7 @@ namespace DreamIsland.UI
     /// <summary>
     /// Shop UI panel coordinating atomic Buy/Sell actions through ShopService and locking gameplay input when open.
     /// </summary>
-    public sealed class ShopPanelUI : MonoBehaviour
+    public sealed class ShopPanelUI : MonoBehaviour, IManagedPanel
     {
         private static readonly Color SuccessColor = new Color(0.16f, 0.45f, 0.22f, 1f);
         private static readonly Color ErrorColor = new Color(0.72f, 0.21f, 0.20f, 1f);
@@ -31,6 +31,7 @@ namespace DreamIsland.UI
         private ItemDatabase _itemDatabase;
         private GameStateService _gameStateService;
 
+        public string PanelId => "shop";
         public bool IsOpen => m_PanelRoot != null && m_PanelRoot.activeSelf;
         public string LastStatusMessage { get; private set; } = string.Empty;
 

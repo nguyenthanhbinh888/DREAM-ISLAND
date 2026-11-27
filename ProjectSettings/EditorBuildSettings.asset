@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_DreamIsland/Scenes/MainMenu.unity
+    guid: 2232edaa716c07f4ebbc83f6fee4105d
+  - enabled: 1
     path: Assets/_DreamIsland/Scenes/Game.unity
     guid: 86f3bea2fbd2ba74688062f0d94b7188
   - enabled: 1

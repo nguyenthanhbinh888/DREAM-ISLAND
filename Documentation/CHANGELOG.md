@@ -85,3 +85,19 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - `DreamIslandValidator`: Pass (0 errors).
 - EditMode Tests: `34/34` Passed (M1 + M2 + M3 + M4 + M5).
 - PlayMode Tests: `17/17` Passed (M1 + M2 + M3 + M4 + M5), `0` compiler warnings.
+
+---
+
+## [0.7.0-m7] - 2026-11-27 — Milestone 7: UI, Audio, Art & Polish (Gate C Baseline)
+### Added
+- Scene Flow & Main Menu (`M7.1`): `SceneFlowController` (`NewGame` / `Continue` / `LoadMainMenu`), `MainMenuUI`, `Assets/_DreamIsland/Scenes/MainMenu.unity` (BuildIndex 0, `Game.unity` BuildIndex 1), vô hiệu hóa `Tiếp tục` khi chưa có save và xác nhận ghi đè khi chọn `Chơi mới` lúc đã có dữ liệu lưu (`QA-002..004`).
+- UI Stack & Panels (`M7.2`): `IManagedPanel`, `UIPanelManager` (ngăn panel chồng chéo, `Esc` đóng overlay trên cùng trước Pause), `MapPanelUI` (`M`, trạng thái `Home Cove`/`Meadow Farm` và vị trí Player live), `SettingsPanelUI`, `CreditsPanelUI`, mở rộng `PausePanelUI` (`Cài đặt`, `Xem hướng dẫn`, `Về Menu chính`).
+- Settings & Audio (`M7.3`): `SettingsService` (JSON `dream_island_settings.json`, Master/Music/SFX, 3 độ phân giải, Fullscreen), `AudioCatalogDefinition`, `AudioService` (3 kênh BGM/Ambience/SFX), sinh 9 tệp `.wav` cozy và ghi nguồn `ACTIVE_FINAL` tại `ASSET_CREDITS.md` (`QA-077`, `AC-044`).
+- Cozy Pixel Art Upgrade (`M7.4`): nâng cấp toàn bộ sprite trọng yếu (`Player`, `Tilemap`, `Cottage`, `Tree`, `Signpost`) giữ nguyên 32 PPU & Point filter, cập nhật 100% trạng thái `ACTIVE_FINAL` tại `ASSET_CREDITS.md` (`AC-042`, `AC-043`).
+- Lighting, VFX & Onboarding (`M7.5`): `DayNightLighting2D` (đổi tint/intensity `Global Light 2D` theo chu kỳ `06:00–24:00`), `WorldVfxController` (hạt particle trên `OverheadVFX`), `TutorialController` (5 bước non-blocking góc dưới-phải có nút `Tiếp theo`, `Bỏ qua`, xem lại từ Pause và lưu `tutorialDismissed`).
+- Builder, Validator & Tests: `M7SceneAndAssetBuilder.cs`, mở rộng `DreamIslandValidator.cs`, `M7DomainTests.cs` (6 EditMode tests) & `M7IntegrationTests.cs` (5 PlayMode tests).
+
+### Verified
+- `M7SceneAndAssetBuilder`: Exit `0`, `DreamIslandValidator`: Pass (`0` errors).
+- EditMode Tests: `40/40` Passed (`M1–M5 + M7`).
+- PlayMode Tests: `22/22` Passed (`M1–M5 + M7`), `0` compiler warnings.

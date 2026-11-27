@@ -78,5 +78,6 @@ namespace DreamIsland.Save
         public List<string> processedQuestEventIds = new List<string>();
         public List<PlacedObjectSaveData> placedObjects = new List<PlacedObjectSaveData>();
         public List<string> unlockedAreaIds = new List<string>();
+        public bool tutorialDismissed;
     }
 }

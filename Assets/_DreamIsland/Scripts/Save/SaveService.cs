@@ -26,6 +26,8 @@ namespace DreamIsland.Save
         private PlacementService _placementService;
         private Func<IReadOnlyList<string>> _getUnlockedAreas;
         private Action<IEnumerable<string>> _restoreUnlockedAreas;
+        private Func<bool> _getTutorialDismissed;
+        private Action<bool> _restoreTutorialDismissed;
 
         public string SavePath => _repository.SavePath;
         public bool HasSaveFile => _repository.Exists();
@@ -75,6 +77,14 @@ namespace DreamIsland.Save
             if (placementService != null) _placementService = placementService;
             if (getUnlockedAreas != null) _getUnlockedAreas = getUnlockedAreas;
             if (restoreUnlockedAreas != null) _restoreUnlockedAreas = restoreUnlockedAreas;
+        }
+
+        public void BindTutorialState(
+            Func<bool> getTutorialDismissed,
+            Action<bool> restoreTutorialDismissed)
+        {
+            _getTutorialDismissed = getTutorialDismissed;
+            _restoreTutorialDismissed = restoreTutorialDismissed;
         }
 
         public GameSaveData CaptureSnapshot()
@@ -190,6 +200,8 @@ namespace DreamIsland.Save
                 }
             }
 
+            data.tutorialDismissed = _getTutorialDismissed != null && _getTutorialDismissed();
+
             return data;
         }
 
@@ -301,6 +313,8 @@ namespace DreamIsland.Save
 
                 _placementService.LoadStates(placedStates);
             }
+
+            _restoreTutorialDismissed?.Invoke(data.tutorialDismissed);
 
             statusMessage = skippedUnknown > 0
                 ? $"Đã tải dữ liệu (bỏ qua {skippedUnknown} vật phẩm không hợp lệ)."

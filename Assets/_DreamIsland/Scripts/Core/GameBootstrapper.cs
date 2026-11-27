@@ -1,3 +1,4 @@
+using DreamIsland.Audio;
 using DreamIsland.Building;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
@@ -61,11 +62,20 @@ namespace DreamIsland.Core
         [SerializeField] private Tilemap m_GroundTilemap;
         [SerializeField] private Tilemap m_ObstacleTilemap;
 
+        [Header("M7 UI Stack, Audio, Map, Lighting, VFX & Tutorial References")]
+        [SerializeField] private SettingsPanelUI m_SettingsPanelUI;
+        [SerializeField] private MapPanelUI m_MapPanelUI;
+        [SerializeField] private TutorialController m_TutorialController;
+        [SerializeField] private AudioService m_AudioService;
+        [SerializeField] private DayNightLighting2D m_DayNightLighting;
+        [SerializeField] private WorldVfxController m_WorldVfxController;
+
         private ISaveRepository _saveRepositoryOverride;
         private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
         private int _progressionEventSeq;
 
         public GameStateService GameStateService { get; private set; }
+        public UIPanelManager UIPanelManager { get; private set; }
         public ItemDatabase ItemDatabase => m_ItemDatabase;
         public InventoryService InventoryService { get; private set; }
         public GameClock GameClock { get; private set; }
@@ -76,10 +86,17 @@ namespace DreamIsland.Core
         public GridOccupancyService GridOccupancyService { get; private set; }
         public PlacementService PlacementService { get; private set; }
         public SaveService SaveService { get; private set; }
+        public SettingsPanelUI SettingsPanelUI => m_SettingsPanelUI;
+        public MapPanelUI MapPanelUI => m_MapPanelUI;
+        public TutorialController TutorialController => m_TutorialController;
+        public AudioService AudioService => m_AudioService;
+        public DayNightLighting2D DayNightLighting => m_DayNightLighting;
+        public WorldVfxController WorldVfxController => m_WorldVfxController;
 
         private void Awake()
         {
             GameStateService = new GameStateService(GameState.Playing, controlTimeScale: true);
+            UIPanelManager = new UIPanelManager(GameStateService);
 
             IItemCatalog catalog = m_ItemDatabase != null
                 ? (IItemCatalog)m_ItemDatabase
@@ -115,7 +132,7 @@ namespace DreamIsland.Core
             var placementValidator = new PlacementValidator(furnCatalog, GridOccupancyService, placementEnv);
             PlacementService = new PlacementService(furnCatalog, GridOccupancyService, placementValidator, InventoryService);
 
-            ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository();
+            ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository(SceneFlowController.DefaultSavePathOverride);
             SaveService = new SaveService(
                 repo,
                 InventoryService,
@@ -128,8 +145,21 @@ namespace DreamIsland.Core
                 PlacementService,
                 GetUnlockedAreaIds,
                 RestoreUnlockedAreaIds);
+            SaveService.BindTutorialState(GetTutorialDismissedState, RestoreTutorialDismissedState);
 
             WireDependencies();
+        }
+
+        private void Start()
+        {
+            GameLaunchMode launchMode = SceneFlowController.ConsumeLaunchMode();
+            if (launchMode == GameLaunchMode.Continue && SaveService != null && SaveService.HasSaveFile)
+            {
+                SaveService.LoadGame(out _);
+                m_DayNightLighting?.RefreshLighting();
+                m_PausePanelUI?.SetSaveService(SaveService);
+                m_MapPanelUI?.RefreshView();
+            }
         }
 
         private void Update()
@@ -150,6 +180,8 @@ namespace DreamIsland.Core
                 m_PlayerInput.ToggleInventoryPressed += HandleToggleInventoryPressed;
                 m_PlayerInput.ToggleQuestPressed -= HandleToggleQuestPressed;
                 m_PlayerInput.ToggleQuestPressed += HandleToggleQuestPressed;
+                m_PlayerInput.ToggleMapPressed -= HandleToggleMapPressed;
+                m_PlayerInput.ToggleMapPressed += HandleToggleMapPressed;
             }
         }
 
@@ -160,6 +192,7 @@ namespace DreamIsland.Core
                 m_PlayerInput.PauseOrClosePressed -= HandlePauseOrClosePressed;
                 m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
                 m_PlayerInput.ToggleQuestPressed -= HandleToggleQuestPressed;
+                m_PlayerInput.ToggleMapPressed -= HandleToggleMapPressed;
             }
         }
 
@@ -186,6 +219,7 @@ namespace DreamIsland.Core
                     PlacementService,
                     GetUnlockedAreaIds,
                     RestoreUnlockedAreaIds);
+                SaveService.BindTutorialState(GetTutorialDismissedState, RestoreTutorialDismissedState);
                 WireUiServices();
             }
         }
@@ -272,8 +306,32 @@ namespace DreamIsland.Core
             m_ObstacleTilemap = obstacleTilemap;
         }
 
+        public void ConfigureM7References(
+            SettingsPanelUI settingsPanelUI,
+            MapPanelUI mapPanelUI,
+            TutorialController tutorialController,
+            AudioService audioService,
+            DayNightLighting2D dayNightLighting,
+            WorldVfxController worldVfxController)
+        {
+            m_SettingsPanelUI = settingsPanelUI;
+            m_MapPanelUI = mapPanelUI;
+            m_TutorialController = tutorialController;
+            m_AudioService = audioService;
+            m_DayNightLighting = dayNightLighting;
+            m_WorldVfxController = worldVfxController;
+        }
+
         private void WireDependencies()
         {
+            if (m_AudioService == null)
+            {
+                m_AudioService = FindAnyObjectByType<AudioService>(FindObjectsInactive.Include);
+            }
+
+            m_AudioService?.SetSettingsService(SettingsService.Shared);
+            m_DayNightLighting?.SetGameClock(GameClock);
+
             m_PlayerInput?.SetGameStateService(GameStateService);
             m_PlayerMotor?.SetGameStateService(GameStateService);
             m_PlayerInteractor?.SetGameStateService(GameStateService);
@@ -297,12 +355,21 @@ namespace DreamIsland.Core
                 }
             }
 
+            m_WorldVfxController?.SetDependencies(
+                FarmingService,
+                PlacementService,
+                m_MeadowGate,
+                _resourceNodes,
+                m_PlayerMotor != null ? m_PlayerMotor.transform : null);
+
             BindProgressionEvents();
             WireUiServices();
         }
 
         private void WireUiServices()
         {
+            UIPanelManager?.SetGameStateService(GameStateService);
+
             m_InteractionPromptUI?.SetGameStateService(GameStateService);
             m_MessageBannerUI?.SetGameStateService(GameStateService);
 
@@ -310,6 +377,8 @@ namespace DreamIsland.Core
             {
                 m_PausePanelUI.SetGameStateService(GameStateService);
                 m_PausePanelUI.SetSaveService(SaveService);
+                m_PausePanelUI.SetCallbacks(OpenSettingsFromPause, ReplayTutorialFromPause, ReturnToMainMenu);
+                m_PausePanelUI.SetAudioService(m_AudioService);
             }
 
             m_HotbarUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService, m_InventoryPanelUI);
@@ -321,6 +390,23 @@ namespace DreamIsland.Core
             m_HudQuestHintView?.SetDependencies(QuestService, ToggleQuestJournal);
             m_ShopPanelUI?.SetDependencies(ShopService, EconomyService, InventoryService, m_ItemDatabase, GameStateService);
             m_QuestJournalUI?.SetDependencies(QuestService, m_QuestDatabase, m_ItemDatabase, GameStateService);
+            m_SettingsPanelUI?.SetDependencies(SettingsService.Shared, GameStateService, m_AudioService);
+            m_MapPanelUI?.SetDependencies(
+                m_PlayerMotor != null ? m_PlayerMotor.transform : null,
+                m_MeadowGate,
+                m_IslandBounds,
+                GameStateService,
+                m_AudioService);
+            m_TutorialController?.SetDependencies(
+                GameStateService,
+                m_PlayerMotor != null ? m_PlayerMotor.transform : null,
+                _resourceNodes,
+                FarmingService,
+                ShopService,
+                QuestService,
+                GameClock,
+                m_MeadowGate,
+                m_AudioService);
         }
 
         private void BindProgressionEvents()
@@ -365,6 +451,16 @@ namespace DreamIsland.Core
             {
                 m_MeadowGate.AreaUnlocked += HandleAreaUnlocked;
             }
+
+            if (QuestService != null)
+            {
+                QuestService.QuestClaimed += HandleQuestClaimed;
+            }
+
+            if (m_PlayerToolController != null)
+            {
+                m_PlayerToolController.ToolFeedback += HandleToolFeedbackAudio;
+            }
         }
 
         private void UnbindProgressionEvents()
@@ -403,6 +499,16 @@ namespace DreamIsland.Core
             {
                 m_MeadowGate.AreaUnlocked -= HandleAreaUnlocked;
             }
+
+            if (QuestService != null)
+            {
+                QuestService.QuestClaimed -= HandleQuestClaimed;
+            }
+
+            if (m_PlayerToolController != null)
+            {
+                m_PlayerToolController.ToolFeedback -= HandleToolFeedbackAudio;
+            }
         }
 
         private void HandleResourceNodeDepleted(ResourceNode node)
@@ -410,11 +516,13 @@ namespace DreamIsland.Core
             if (node == null || QuestService == null) return;
             string eventKey = $"gather_{node.InteractionId}_{node.DepletionSequence}";
             QuestService.RecordEvent(QuestObjectiveType.GatherItem, node.DropItemId, node.DropAmount, eventKey);
+            m_AudioService?.PlaySfx(SoundCueId.ToolSwing);
         }
 
         private void HandlePlotTilled(Vector2Int cell)
         {
             QuestService?.RecordEvent(QuestObjectiveType.TillPlot, string.Empty, 1, $"till_{cell.x}_{cell.y}_{++_progressionEventSeq}");
+            m_AudioService?.PlaySfx(SoundCueId.FarmTill);
         }
 
         private void HandleSeedPlanted(Vector2Int cell, string cropId)
@@ -425,33 +533,64 @@ namespace DreamIsland.Core
         private void HandlePlotWatered(Vector2Int cell)
         {
             QuestService?.RecordEvent(QuestObjectiveType.WaterPlot, string.Empty, 1, $"water_{cell.x}_{cell.y}_{++_progressionEventSeq}");
+            m_AudioService?.PlaySfx(SoundCueId.FarmWater);
         }
 
         private void HandleCropHarvested(string cropId, int amount)
         {
             QuestService?.RecordEvent(QuestObjectiveType.HarvestCrop, cropId, amount, $"harvest_{cropId}_{++_progressionEventSeq}");
+            m_AudioService?.PlaySfx(SoundCueId.Harvest);
         }
 
         private void HandleShopItemBought(string itemId, int quantity, int _)
         {
             QuestService?.RecordEvent(QuestObjectiveType.BuyItem, itemId, quantity, $"buy_{itemId}_{++_progressionEventSeq}");
+            m_AudioService?.PlaySfx(SoundCueId.ShopCoin);
         }
 
         private void HandleShopItemSold(string itemId, int quantity, int _)
         {
             QuestService?.RecordEvent(QuestObjectiveType.SellItem, itemId, quantity, $"sell_{itemId}_{++_progressionEventSeq}");
+            m_AudioService?.PlaySfx(SoundCueId.ShopCoin);
         }
 
         private void HandleObjectPlaced(PlacedObjectState state)
         {
             if (state == null || QuestService == null) return;
             QuestService.RecordEvent(QuestObjectiveType.PlaceDecoration, state.FurnitureId, 1, $"place_{state.InstanceId}");
+            m_AudioService?.PlaySfx(SoundCueId.ToolSwing);
         }
 
         private void HandleAreaUnlocked(string areaId)
         {
             if (string.IsNullOrWhiteSpace(areaId) || QuestService == null) return;
             QuestService.RecordEvent(QuestObjectiveType.UnlockArea, areaId, 1, $"unlock_{areaId}");
+            m_AudioService?.PlaySfx(SoundCueId.QuestComplete);
+        }
+
+        private void HandleQuestClaimed(string _, string __)
+        {
+            m_AudioService?.PlaySfx(SoundCueId.QuestComplete);
+        }
+
+        private void HandleToolFeedbackAudio(string _, bool __)
+        {
+            if (m_PlayerToolController == null) return;
+            ToolType equipped = m_PlayerToolController.EquippedTool;
+            if (equipped == ToolType.Axe || equipped == ToolType.Pickaxe)
+            {
+                m_AudioService?.PlaySfx(SoundCueId.ToolSwing);
+            }
+        }
+
+        private bool GetTutorialDismissedState()
+        {
+            return m_TutorialController != null && m_TutorialController.IsDismissed;
+        }
+
+        private void RestoreTutorialDismissedState(bool dismissed)
+        {
+            m_TutorialController?.LoadDismissedState(dismissed);
         }
 
         private IReadOnlyList<string> GetUnlockedAreaIds()
@@ -569,8 +708,7 @@ namespace DreamIsland.Core
                 return;
             }
 
-            CloseModalPanelsExcept(m_ShopPanelUI);
-            m_ShopPanelUI?.Open();
+            OpenModalPanel(m_ShopPanelUI);
         }
 
         private void ToggleQuestJournal()
@@ -580,40 +718,104 @@ namespace DreamIsland.Core
 
         private void HandleToggleInventoryPressed()
         {
-            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
-            {
-                return;
-            }
-
-            if (m_InventoryPanelUI != null && m_InventoryPanelUI.IsOpen)
-            {
-                m_InventoryPanelUI.Close();
-                return;
-            }
-
-            CloseModalPanelsExcept(m_InventoryPanelUI);
-            m_InventoryPanelUI?.Open();
+            ToggleModalPanel(m_InventoryPanelUI);
         }
 
         private void HandleToggleQuestPressed()
         {
-            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
+            ToggleModalPanel(m_QuestJournalUI);
+        }
+
+        private void HandleToggleMapPressed()
+        {
+            ToggleModalPanel(m_MapPanelUI);
+        }
+
+        private void ToggleModalPanel(IManagedPanel panel)
+        {
+            if (panel == null || GameStateService == null || GameStateService.CurrentState == GameState.Paused)
             {
                 return;
             }
 
-            if (m_QuestJournalUI != null && m_QuestJournalUI.IsOpen)
+            if (panel.IsOpen)
             {
-                m_QuestJournalUI.Close();
+                UIPanelManager?.ClosePanel(panel);
+                if (panel.IsOpen)
+                {
+                    panel.Close();
+                }
                 return;
             }
 
-            CloseModalPanelsExcept(m_QuestJournalUI);
-            m_QuestJournalUI?.Open();
+            OpenModalPanel(panel);
+        }
+
+        private void OpenModalPanel(IManagedPanel panel)
+        {
+            if (panel == null)
+            {
+                return;
+            }
+
+            CloseModalPanelsExcept(panel as MonoBehaviour);
+            if (UIPanelManager != null)
+            {
+                UIPanelManager.OpenExclusiveModal(panel);
+            }
+            else
+            {
+                panel.Open();
+            }
+
+            m_AudioService?.PlaySfx(SoundCueId.UiClick);
+        }
+
+        private void OpenSettingsFromPause()
+        {
+            if (m_SettingsPanelUI == null)
+            {
+                return;
+            }
+
+            if (UIPanelManager != null)
+            {
+                UIPanelManager.PushOverlay(m_SettingsPanelUI);
+            }
+            else
+            {
+                m_SettingsPanelUI.Open();
+            }
+        }
+
+        private void ReplayTutorialFromPause()
+        {
+            m_TutorialController?.RestartTutorial();
+        }
+
+        private void ReturnToMainMenu()
+        {
+            SceneFlowController.LoadMainMenu();
         }
 
         private void HandlePauseOrClosePressed()
         {
+            if (m_SettingsPanelUI != null && m_SettingsPanelUI.IsOpen)
+            {
+                UIPanelManager?.ClosePanel(m_SettingsPanelUI);
+                if (m_SettingsPanelUI.IsOpen)
+                {
+                    m_SettingsPanelUI.Close();
+                }
+                return;
+            }
+
+            if (UIPanelManager != null && UIPanelManager.CloseTopPanel())
+            {
+                CloseModalPanelsExcept(null);
+                return;
+            }
+
             if (m_InventoryPanelUI != null && m_InventoryPanelUI.IsOpen)
             {
                 m_InventoryPanelUI.Close();
@@ -632,12 +834,19 @@ namespace DreamIsland.Core
                 return;
             }
 
+            if (m_MapPanelUI != null && m_MapPanelUI.IsOpen)
+            {
+                m_MapPanelUI.Close();
+                return;
+            }
+
             if (m_PlacementController != null && m_PlacementController.CancelActivePlacement(notifyFeedback: true))
             {
                 return;
             }
 
             GameStateService?.TogglePause();
+            m_AudioService?.PlaySfx(SoundCueId.UiClick);
         }
 
         private void CloseModalPanelsExcept(MonoBehaviour keepPanel)
@@ -655,6 +864,16 @@ namespace DreamIsland.Core
             if (m_QuestJournalUI != null && m_QuestJournalUI != keepPanel && m_QuestJournalUI.IsOpen)
             {
                 m_QuestJournalUI.Close();
+            }
+
+            if (m_MapPanelUI != null && m_MapPanelUI != keepPanel && m_MapPanelUI.IsOpen)
+            {
+                m_MapPanelUI.Close();
+            }
+
+            if (m_SettingsPanelUI != null && m_SettingsPanelUI != keepPanel && m_SettingsPanelUI.IsOpen)
+            {
+                m_SettingsPanelUI.Close();
             }
         }
     }

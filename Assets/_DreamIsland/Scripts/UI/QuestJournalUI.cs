@@ -12,7 +12,7 @@ namespace DreamIsland.UI
     /// <summary>
     /// Quest Journal panel (`J`) displaying objectives & rewards and forwarding Claims to QuestService.
     /// </summary>
-    public sealed class QuestJournalUI : MonoBehaviour
+    public sealed class QuestJournalUI : MonoBehaviour, IManagedPanel
     {
         [SerializeField] private GameObject m_PanelRoot;
         [SerializeField] private TMP_Text m_StatusLabel;
@@ -24,6 +24,7 @@ namespace DreamIsland.UI
         private ItemDatabase _itemDatabase;
         private GameStateService _gameStateService;
 
+        public string PanelId => "quests";
         public bool IsOpen => m_PanelRoot != null && m_PanelRoot.activeSelf;
         public string LastStatusMessage { get; private set; } = string.Empty;
 

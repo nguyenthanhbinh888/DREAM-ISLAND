@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DreamIsland.Audio;
 using DreamIsland.Building;
 using DreamIsland.Core;
 using DreamIsland.Economy;
@@ -78,6 +79,7 @@ namespace DreamIsland.Editor
             var errors = new List<string>();
             ValidateProjectSettings(errors);
             ValidatePrefabs(errors);
+            ValidateMainMenuScene(errors);
             ValidateGameScene(errors);
             return errors;
         }
@@ -122,6 +124,13 @@ namespace DreamIsland.Editor
             if (!gameSceneInBuild)
             {
                 errors.Add($"Scene '{GameScenePath}' is not enabled in EditorBuildSettings.");
+            }
+
+            if (EditorBuildSettings.scenes.Length < 2 ||
+                !EditorBuildSettings.scenes[0].enabled ||
+                EditorBuildSettings.scenes[0].path != SceneFlowController.MainMenuScenePath)
+            {
+                errors.Add($"Scene '{SceneFlowController.MainMenuScenePath}' must be enabled at BuildIndex 0.");
             }
         }
 
@@ -190,6 +199,7 @@ namespace DreamIsland.Editor
             ValidateM3Systems(scene, bootstrapper, errors);
             ValidateM4Systems(scene, bootstrapper, errors);
             ValidateM5Systems(scene, bootstrapper, errors);
+            ValidateM7Systems(scene, bootstrapper, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -735,6 +745,92 @@ namespace DreamIsland.Editor
                     if (prop == null || prop.objectReferenceValue == null)
                     {
                         errors.Add($"GameBootstrapper is missing M5 reference '{propName}'.");
+                    }
+                }
+            }
+        }
+
+        private static void ValidateMainMenuScene(List<string> errors)
+        {
+            if (!System.IO.File.Exists(SceneFlowController.MainMenuScenePath))
+            {
+                errors.Add($"Missing MainMenu scene at {SceneFlowController.MainMenuScenePath}");
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(SceneFlowController.MainMenuScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                errors.Add($"Failed to open MainMenu scene at {SceneFlowController.MainMenuScenePath}");
+                return;
+            }
+
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                CheckMissingScriptsRecursive(root, $"Scene({SceneFlowController.MainMenuScenePath})", errors);
+            }
+
+            ValidateSceneComponent<MainMenuUI>(scene, errors);
+            ValidateSceneComponent<SettingsPanelUI>(scene, errors);
+            ValidateSceneComponent<CreditsPanelUI>(scene, errors);
+            ValidateSceneComponent<AudioService>(scene, errors);
+            ValidateSceneComponent<EventSystem>(scene, errors);
+            var uiModule = ValidateSceneComponent<InputSystemUIInputModule>(scene, errors);
+            if (uiModule != null && uiModule.actionsAsset == null)
+            {
+                errors.Add("MainMenu InputSystemUIInputModule is missing actionsAsset.");
+            }
+        }
+
+        private static void ValidateM7Systems(Scene scene, GameBootstrapper bootstrapper, List<string> errors)
+        {
+            AudioCatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<AudioCatalogDefinition>(M7SceneAndAssetBuilder.AudioCatalogPath);
+            if (catalog == null)
+            {
+                errors.Add($"Missing AudioCatalogDefinition at {M7SceneAndAssetBuilder.AudioCatalogPath}");
+            }
+            else
+            {
+                if (catalog.BgmMorning == null || catalog.AmbienceShore == null)
+                {
+                    errors.Add("AudioCatalogDefinition is missing BGM or Ambience clip.");
+                }
+
+                foreach (SoundCueId cue in Enum.GetValues(typeof(SoundCueId)))
+                {
+                    if (catalog.ResolveCue(cue) == null)
+                    {
+                        errors.Add($"AudioCatalogDefinition is missing SFX clip for {cue}.");
+                    }
+                }
+            }
+
+            ValidateSceneComponent<SettingsPanelUI>(scene, errors);
+            ValidateSceneComponent<MapPanelUI>(scene, errors);
+            ValidateSceneComponent<TutorialController>(scene, errors);
+            ValidateSceneComponent<AudioService>(scene, errors);
+            ValidateSceneComponent<DayNightLighting2D>(scene, errors);
+            ValidateSceneComponent<WorldVfxController>(scene, errors);
+
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] bootProps =
+                {
+                    "m_SettingsPanelUI",
+                    "m_MapPanelUI",
+                    "m_TutorialController",
+                    "m_AudioService",
+                    "m_DayNightLighting",
+                    "m_WorldVfxController"
+                };
+
+                foreach (string propName in bootProps)
+                {
+                    SerializedProperty prop = serBoot.FindProperty(propName);
+                    if (prop == null || prop.objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing M7 reference '{propName}'.");
                     }
                 }
             }
