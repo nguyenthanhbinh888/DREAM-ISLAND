@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c960114c9052b484da2769e9efe54623, type: 3}
+  m_Name: FishDatabase
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Fishing.FishDatabase
+  m_Fish:
+  - {fileID: 11400000, guid: 25abfd30dd2f696468cc89cccc80074f, type: 2}
+  - {fileID: 11400000, guid: faf18ab6d2ec92840acb2adbef3887b0, type: 2}
+  - {fileID: 11400000, guid: 240f77ebc27f7af4cb5cc976bc3c6d27, type: 2}
+  - {fileID: 11400000, guid: 390d861978c8f234296fa3da07701511, type: 2}
+  - {fileID: 11400000, guid: 369b116fad910c64399135f9106d7187, type: 2}

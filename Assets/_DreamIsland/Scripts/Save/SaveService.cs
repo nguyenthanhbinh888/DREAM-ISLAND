@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DreamIsland.Animals;
 using DreamIsland.Building;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
@@ -28,6 +29,7 @@ namespace DreamIsland.Save
         private Action<IEnumerable<string>> _restoreUnlockedAreas;
         private Func<bool> _getTutorialDismissed;
         private Action<bool> _restoreTutorialDismissed;
+        private AnimalService _animalService;
 
         public string SavePath => _repository.SavePath;
         public bool HasSaveFile => _repository.Exists();
@@ -87,6 +89,11 @@ namespace DreamIsland.Save
             _restoreTutorialDismissed = restoreTutorialDismissed;
         }
 
+        public void BindAnimalService(AnimalService animalService)
+        {
+            _animalService = animalService;
+        }
+
         public GameSaveData CaptureSnapshot()
         {
             Vector2 pos = _getPlayerPosition();
@@ -106,7 +113,8 @@ namespace DreamIsland.Save
                 quests = new List<QuestSaveData>(),
                 processedQuestEventIds = new List<string>(),
                 placedObjects = new List<PlacedObjectSaveData>(),
-                unlockedAreaIds = new List<string>()
+                unlockedAreaIds = new List<string>(),
+                animals = new List<AnimalSaveData>()
             };
 
             InventorySlotState[] slots = _inventory.GetSlotsSnapshot();
@@ -201,6 +209,26 @@ namespace DreamIsland.Save
             }
 
             data.tutorialDismissed = _getTutorialDismissed != null && _getTutorialDismissed();
+
+            if (_animalService != null)
+            {
+                List<AnimalRuntimeState> animals = _animalService.GetAllSnapshots();
+                for (int i = 0; i < animals.Count; i++)
+                {
+                    AnimalRuntimeState a = animals[i];
+                    data.animals.Add(new AnimalSaveData
+                    {
+                        instanceId = a.InstanceId,
+                        animalId = a.AnimalId,
+                        posX = a.Position.x,
+                        posY = a.Position.y,
+                        fedToday = a.FedToday,
+                        pettedToday = a.PettedToday,
+                        producedToday = a.ProducedToday,
+                        hasReadyProduct = a.HasReadyProduct
+                    });
+                }
+            }
 
             return data;
         }
@@ -315,6 +343,26 @@ namespace DreamIsland.Save
             }
 
             _restoreTutorialDismissed?.Invoke(data.tutorialDismissed);
+
+            if (_animalService != null && data.animals != null)
+            {
+                var loadedAnimals = new List<AnimalRuntimeState>(data.animals.Count);
+                for (int i = 0; i < data.animals.Count; i++)
+                {
+                    AnimalSaveData saved = data.animals[i];
+                    loadedAnimals.Add(new AnimalRuntimeState(
+                        saved.instanceId,
+                        saved.animalId,
+                        new Vector2(saved.posX, saved.posY))
+                    {
+                        FedToday = saved.fedToday,
+                        PettedToday = saved.pettedToday,
+                        ProducedToday = saved.producedToday,
+                        HasReadyProduct = saved.hasReadyProduct
+                    });
+                }
+                _animalService.LoadStates(loadedAnimals);
+            }
 
             statusMessage = skippedUnknown > 0
                 ? $"Đã tải dữ liệu (bỏ qua {skippedUnknown} vật phẩm không hợp lệ)."

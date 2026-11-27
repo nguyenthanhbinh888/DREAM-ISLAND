@@ -47,7 +47,7 @@ namespace DreamIsland.Tests.EditMode
 
             Assert.That(shopCatalog.Validate(itemDb), Is.Empty);
             Assert.That(questDb.Validate(itemDb), Is.Empty);
-            Assert.That(questDb.Quests.Count, Is.EqualTo(6));
+            Assert.That(questDb.Quests.Count, Is.GreaterThanOrEqualTo(6));
 
             string[] expectedQuestIds =
             {

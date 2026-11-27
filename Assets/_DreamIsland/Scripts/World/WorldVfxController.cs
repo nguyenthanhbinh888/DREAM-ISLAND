@@ -1,5 +1,8 @@
+using DreamIsland.Animals;
 using DreamIsland.Building;
+using DreamIsland.Crafting;
 using DreamIsland.Farming;
+using DreamIsland.Fishing;
 using DreamIsland.Inventory;
 using UnityEngine;
 
@@ -24,6 +27,9 @@ namespace DreamIsland.World
         private PlacementService _placementService;
         private AreaGate _meadowGate;
         private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
+        private FishingService _fishingService;
+        private CraftingService _craftingService;
+        private AnimalService _animalService;
         private Transform _playerTransform;
 
         public int EmittedBurstCount { get; private set; }
@@ -47,6 +53,18 @@ namespace DreamIsland.World
             _meadowGate = meadowGate;
             _resourceNodes = resourceNodes ?? System.Array.Empty<ResourceNode>();
             _playerTransform = playerTransform;
+            Bind();
+        }
+
+        public void SetM6Services(
+            FishingService fishingService,
+            CraftingService craftingService,
+            AnimalService animalService)
+        {
+            Unbind();
+            _fishingService = fishingService;
+            _craftingService = craftingService;
+            _animalService = animalService;
             Bind();
         }
 
@@ -124,6 +142,24 @@ namespace DreamIsland.World
                     }
                 }
             }
+
+            if (_fishingService != null)
+            {
+                _fishingService.FishCaught -= HandleFishCaught;
+                _fishingService.FishCaught += HandleFishCaught;
+            }
+
+            if (_craftingService != null)
+            {
+                _craftingService.ItemCrafted -= HandleItemCrafted;
+                _craftingService.ItemCrafted += HandleItemCrafted;
+            }
+
+            if (_animalService != null)
+            {
+                _animalService.AnimalCared -= HandleAnimalCared;
+                _animalService.AnimalCared += HandleAnimalCared;
+            }
         }
 
         private void Unbind()
@@ -155,6 +191,10 @@ namespace DreamIsland.World
                     }
                 }
             }
+
+            if (_fishingService != null) _fishingService.FishCaught -= HandleFishCaught;
+            if (_craftingService != null) _craftingService.ItemCrafted -= HandleItemCrafted;
+            if (_animalService != null) _animalService.AnimalCared -= HandleAnimalCared;
         }
 
         private void HandlePlotTilled(Vector2Int cell)
@@ -190,6 +230,24 @@ namespace DreamIsland.World
             if (node == null) return;
             Color tint = node.RequiredTool == ToolType.Pickaxe ? StoneColor : WoodColor;
             EmitBurst(node.transform.position, tint, 10);
+        }
+
+        private void HandleFishCaught(FishCatalogInfo _, int __)
+        {
+            Vector3 pos = _playerTransform != null ? _playerTransform.position + Vector3.up * 0.25f : Vector3.zero;
+            EmitBurst(pos, WaterColor, 12);
+        }
+
+        private void HandleItemCrafted(string _, string __, int ___)
+        {
+            Vector3 pos = _playerTransform != null ? _playerTransform.position + Vector3.up * 0.35f : Vector3.zero;
+            EmitBurst(pos, PlaceColor, 10);
+        }
+
+        private void HandleAnimalCared(string _, string __)
+        {
+            Vector3 pos = _playerTransform != null ? _playerTransform.position + Vector3.up * 0.25f : Vector3.zero;
+            EmitBurst(pos, HarvestColor, 8);
         }
     }
 }

@@ -1,4 +1,6 @@
+using DreamIsland.Animals;
 using DreamIsland.Building;
+using DreamIsland.Fishing;
 using DreamIsland.Player;
 using DreamIsland.Quest;
 using DreamIsland.Save;
@@ -29,6 +31,10 @@ namespace DreamIsland.UI
 
         private SaveService _saveService;
         private QuestService _questService;
+        private FishingMiniGameUI _fishingMiniGameUI;
+        private CraftingPanelUI _craftingPanelUI;
+        private FishingSpot[] _fishingSpots = System.Array.Empty<FishingSpot>();
+        private AnimalController[] _animals = System.Array.Empty<AnimalController>();
         private float _hideAtUnscaledTime = -1f;
 
         public bool IsVisible => m_ToastRoot != null && m_ToastRoot.activeSelf;
@@ -66,6 +72,20 @@ namespace DreamIsland.UI
             if (placementController != null) m_PlacementController = placementController;
             if (areaGate != null) m_AreaGate = areaGate;
             _questService = questService;
+            BindEvents();
+        }
+
+        public void SetM6Sources(
+            FishingMiniGameUI fishingMiniGameUI,
+            CraftingPanelUI craftingPanelUI,
+            FishingSpot[] fishingSpots,
+            AnimalController[] animals)
+        {
+            UnbindEvents();
+            _fishingMiniGameUI = fishingMiniGameUI;
+            _craftingPanelUI = craftingPanelUI;
+            _fishingSpots = fishingSpots ?? System.Array.Empty<FishingSpot>();
+            _animals = animals ?? System.Array.Empty<AnimalController>();
             BindEvents();
         }
 
@@ -174,6 +194,36 @@ namespace DreamIsland.UI
                 _saveService.LoadCompleted -= OnSaveOrLoadFeedback;
                 _saveService.LoadCompleted += OnSaveOrLoadFeedback;
             }
+
+            if (_fishingMiniGameUI != null)
+            {
+                _fishingMiniGameUI.FishingResultToast -= OnFeedback;
+                _fishingMiniGameUI.FishingResultToast += OnFeedback;
+            }
+
+            if (_craftingPanelUI != null)
+            {
+                _craftingPanelUI.CraftingFeedback -= OnFeedback;
+                _craftingPanelUI.CraftingFeedback += OnFeedback;
+            }
+
+            for (int i = 0; i < _fishingSpots.Length; i++)
+            {
+                if (_fishingSpots[i] != null)
+                {
+                    _fishingSpots[i].FishingFeedback -= OnFeedback;
+                    _fishingSpots[i].FishingFeedback += OnFeedback;
+                }
+            }
+
+            for (int i = 0; i < _animals.Length; i++)
+            {
+                if (_animals[i] != null)
+                {
+                    _animals[i].AnimalFeedback -= OnFeedback;
+                    _animals[i].AnimalFeedback += OnFeedback;
+                }
+            }
         }
 
         private void UnbindEvents()
@@ -213,6 +263,32 @@ namespace DreamIsland.UI
             {
                 _saveService.SaveCompleted -= OnSaveOrLoadFeedback;
                 _saveService.LoadCompleted -= OnSaveOrLoadFeedback;
+            }
+
+            if (_fishingMiniGameUI != null)
+            {
+                _fishingMiniGameUI.FishingResultToast -= OnFeedback;
+            }
+
+            if (_craftingPanelUI != null)
+            {
+                _craftingPanelUI.CraftingFeedback -= OnFeedback;
+            }
+
+            for (int i = 0; i < _fishingSpots.Length; i++)
+            {
+                if (_fishingSpots[i] != null)
+                {
+                    _fishingSpots[i].FishingFeedback -= OnFeedback;
+                }
+            }
+
+            for (int i = 0; i < _animals.Length; i++)
+            {
+                if (_animals[i] != null)
+                {
+                    _animals[i].AnimalFeedback -= OnFeedback;
+                }
             }
         }
 

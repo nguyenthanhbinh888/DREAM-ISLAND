@@ -44,6 +44,8 @@ namespace DreamIsland.Editor
         private const string SfxHarvestPath = "Assets/_DreamIsland/Audio/SFX/sfx_harvest.wav";
         private const string SfxShopCoinPath = "Assets/_DreamIsland/Audio/SFX/sfx_shop_coin.wav";
         private const string SfxQuestCompletePath = "Assets/_DreamIsland/Audio/SFX/sfx_quest_complete.wav";
+        private const string SfxFishSplashPath = "Assets/_DreamIsland/Audio/SFX/sfx_fish_splash.wav";
+        private const string SfxCraftCompletePath = "Assets/_DreamIsland/Audio/SFX/sfx_craft_complete.wav";
 
         [MenuItem("Tools/DreamIsland/Build/Build M7 MainMenu, UI, Audio & Polish")]
         public static void BuildAllMenu()
@@ -116,6 +118,8 @@ namespace DreamIsland.Editor
             var harvest = LoadAudioClipRequired(SfxHarvestPath);
             var shopCoin = LoadAudioClipRequired(SfxShopCoinPath);
             var questComplete = LoadAudioClipRequired(SfxQuestCompletePath);
+            var fishSplash = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxFishSplashPath);
+            var craftComplete = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxCraftCompletePath);
 
             AudioCatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<AudioCatalogDefinition>(AudioCatalogPath);
             if (catalog == null)
@@ -124,7 +128,7 @@ namespace DreamIsland.Editor
                 AssetDatabase.CreateAsset(catalog, AudioCatalogPath);
             }
 
-            catalog.Configure(bgm, amb, uiClick, toolSwing, farmTill, farmWater, harvest, shopCoin, questComplete);
+            catalog.Configure(bgm, amb, uiClick, toolSwing, farmTill, farmWater, harvest, shopCoin, questComplete, fishSplash, craftComplete);
             EditorUtility.SetDirty(catalog);
             return catalog;
         }

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 902255e31a3b67f44a3fded1ce3bfcea, type: 3}
+  m_Name: Animal_Chicken
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Animals.AnimalDefinition
+  m_AnimalId: animal_chicken
+  m_DisplayName: "G\xE0 M\xE1i M\u01A1"
+  m_Species: 0
+  m_FeedItemId: res_animal_feed
+  m_ProductItemId: prod_egg
+  m_ProductAmount: 1
+  m_MoveSpeed: 1.05
+  m_Frames:
+  - {fileID: -746192984, guid: 877f421d65851a2428f877029fb9c4d0, type: 3}
+  - {fileID: 352198868, guid: 877f421d65851a2428f877029fb9c4d0, type: 3}
+  - {fileID: -15937066, guid: 877f421d65851a2428f877029fb9c4d0, type: 3}
+  - {fileID: -1667166493, guid: 877f421d65851a2428f877029fb9c4d0, type: 3}

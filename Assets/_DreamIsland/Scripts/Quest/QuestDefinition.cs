@@ -13,7 +13,10 @@ namespace DreamIsland.Quest
         SellItem = 5,
         BuyItem = 6,
         PlaceDecoration = 7,
-        UnlockArea = 8
+        UnlockArea = 8,
+        CatchFish = 9,
+        CraftItem = 10,
+        CareAnimal = 11
     }
 
     [Serializable]

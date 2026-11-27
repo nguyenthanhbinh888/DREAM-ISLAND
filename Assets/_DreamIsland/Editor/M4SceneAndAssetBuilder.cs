@@ -509,7 +509,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static ShopRowViewUI[] CreateShopScrollColumn(
+        internal static ShopRowViewUI[] CreateShopScrollColumn(
             Transform parent,
             string name,
             Vector2 topLeftAnchored,
@@ -709,7 +709,7 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
-        private static QuestRowViewUI CreateQuestRow(Transform parent, string name, Vector2 topLeftAnchored, float width)
+        internal static QuestRowViewUI CreateQuestRow(Transform parent, string name, Vector2 topLeftAnchored, float width)
         {
             var rowGo = M1SceneAndPrefabBuilder.CreatePanelVisual(
                 parent,

@@ -1,7 +1,10 @@
+using DreamIsland.Animals;
 using DreamIsland.Audio;
 using DreamIsland.Building;
+using DreamIsland.Crafting;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
+using DreamIsland.Fishing;
 using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
@@ -70,8 +73,18 @@ namespace DreamIsland.Core
         [SerializeField] private DayNightLighting2D m_DayNightLighting;
         [SerializeField] private WorldVfxController m_WorldVfxController;
 
+        [Header("M6 Fishing, Crafting, Animals & Content References")]
+        [SerializeField] private FishDatabase m_FishDatabase;
+        [SerializeField] private CraftingDatabase m_CraftingDatabase;
+        [SerializeField] private AnimalDatabase m_AnimalDatabase;
+        [SerializeField] private CraftingStation m_CraftingStation;
+        [SerializeField] private FishingMiniGameUI m_FishingMiniGameUI;
+        [SerializeField] private CraftingPanelUI m_CraftingPanelUI;
+
         private ISaveRepository _saveRepositoryOverride;
         private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
+        private FishingSpot[] _fishingSpots = System.Array.Empty<FishingSpot>();
+        private AnimalController[] _animals = System.Array.Empty<AnimalController>();
         private int _progressionEventSeq;
 
         public GameStateService GameStateService { get; private set; }
@@ -85,6 +98,9 @@ namespace DreamIsland.Core
         public QuestService QuestService { get; private set; }
         public GridOccupancyService GridOccupancyService { get; private set; }
         public PlacementService PlacementService { get; private set; }
+        public FishingService FishingService { get; private set; }
+        public CraftingService CraftingService { get; private set; }
+        public AnimalService AnimalService { get; private set; }
         public SaveService SaveService { get; private set; }
         public SettingsPanelUI SettingsPanelUI => m_SettingsPanelUI;
         public MapPanelUI MapPanelUI => m_MapPanelUI;
@@ -92,6 +108,8 @@ namespace DreamIsland.Core
         public AudioService AudioService => m_AudioService;
         public DayNightLighting2D DayNightLighting => m_DayNightLighting;
         public WorldVfxController WorldVfxController => m_WorldVfxController;
+        public FishingMiniGameUI FishingMiniGameUI => m_FishingMiniGameUI;
+        public CraftingPanelUI CraftingPanelUI => m_CraftingPanelUI;
 
         private void Awake()
         {
@@ -132,6 +150,21 @@ namespace DreamIsland.Core
             var placementValidator = new PlacementValidator(furnCatalog, GridOccupancyService, placementEnv);
             PlacementService = new PlacementService(furnCatalog, GridOccupancyService, placementValidator, InventoryService);
 
+            IFishCatalog fishCatalog = m_FishDatabase != null
+                ? (IFishCatalog)m_FishDatabase
+                : new InMemoryFishCatalog();
+            FishingService = new FishingService(fishCatalog, InventoryService);
+
+            ICraftingCatalog craftCatalog = m_CraftingDatabase != null
+                ? (ICraftingCatalog)m_CraftingDatabase
+                : new InMemoryCraftingCatalog();
+            CraftingService = new CraftingService(craftCatalog, catalog, InventoryService);
+
+            IAnimalCatalog animalCatalog = m_AnimalDatabase != null
+                ? (IAnimalCatalog)m_AnimalDatabase
+                : new InMemoryAnimalCatalog();
+            AnimalService = new AnimalService(animalCatalog, InventoryService);
+
             ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository(SceneFlowController.DefaultSavePathOverride);
             SaveService = new SaveService(
                 repo,
@@ -146,6 +179,7 @@ namespace DreamIsland.Core
                 GetUnlockedAreaIds,
                 RestoreUnlockedAreaIds);
             SaveService.BindTutorialState(GetTutorialDismissedState, RestoreTutorialDismissedState);
+            SaveService.BindAnimalService(AnimalService);
 
             WireDependencies();
         }
@@ -220,6 +254,7 @@ namespace DreamIsland.Core
                     GetUnlockedAreaIds,
                     RestoreUnlockedAreaIds);
                 SaveService.BindTutorialState(GetTutorialDismissedState, RestoreTutorialDismissedState);
+                SaveService.BindAnimalService(AnimalService);
                 WireUiServices();
             }
         }
@@ -322,6 +357,22 @@ namespace DreamIsland.Core
             m_WorldVfxController = worldVfxController;
         }
 
+        public void ConfigureM6References(
+            FishDatabase fishDatabase,
+            CraftingDatabase craftingDatabase,
+            AnimalDatabase animalDatabase,
+            CraftingStation craftingStation,
+            FishingMiniGameUI fishingMiniGameUI,
+            CraftingPanelUI craftingPanelUI)
+        {
+            m_FishDatabase = fishDatabase;
+            m_CraftingDatabase = craftingDatabase;
+            m_AnimalDatabase = animalDatabase;
+            m_CraftingStation = craftingStation;
+            m_FishingMiniGameUI = fishingMiniGameUI;
+            m_CraftingPanelUI = craftingPanelUI;
+        }
+
         private void WireDependencies()
         {
             if (m_AudioService == null)
@@ -338,6 +389,7 @@ namespace DreamIsland.Core
             m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
             m_BedInteractable?.SetSleepCallback(PerformSleepAndAutoSave);
             m_ShopStand?.SetOpenShopCallback(OpenShopPanel);
+            m_CraftingStation?.SetOpenCraftingCallback(OpenCraftingPanel);
             m_MeadowGate?.SetDependencies(EconomyService, InventoryService);
             m_PlacementController?.SetDependencies(PlacementService, GameStateService, InventoryService, m_ItemDatabase);
 
@@ -355,12 +407,31 @@ namespace DreamIsland.Core
                 }
             }
 
+            _fishingSpots = FindObjectsByType<FishingSpot>(FindObjectsInactive.Include);
+            for (int i = 0; i < _fishingSpots.Length; i++)
+            {
+                if (_fishingSpots[i] != null)
+                {
+                    _fishingSpots[i].SetDependencies(FishingService, OpenFishingMiniGame);
+                }
+            }
+
+            _animals = FindObjectsByType<AnimalController>(FindObjectsInactive.Include);
+            for (int i = 0; i < _animals.Length; i++)
+            {
+                if (_animals[i] != null)
+                {
+                    _animals[i].SetDependencies(AnimalService, GameStateService);
+                }
+            }
+
             m_WorldVfxController?.SetDependencies(
                 FarmingService,
                 PlacementService,
                 m_MeadowGate,
                 _resourceNodes,
                 m_PlayerMotor != null ? m_PlayerMotor.transform : null);
+            m_WorldVfxController?.SetM6Services(FishingService, CraftingService, AnimalService);
 
             BindProgressionEvents();
             WireUiServices();
@@ -384,12 +455,15 @@ namespace DreamIsland.Core
             m_HotbarUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService, m_InventoryPanelUI);
             m_InventoryPanelUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService);
             m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable, m_ShopPanelUI, QuestService, m_PlacementController, m_MeadowGate);
+            m_ToastFeedbackUI?.SetM6Sources(m_FishingMiniGameUI, m_CraftingPanelUI, _fishingSpots, _animals);
             m_HudClockView?.SetDependencies(GameClock, GameStateService);
             m_TileHighlightView?.SetDependencies(GameStateService, FarmingService);
             m_HudGoldView?.SetDependencies(EconomyService);
             m_HudQuestHintView?.SetDependencies(QuestService, ToggleQuestJournal);
             m_ShopPanelUI?.SetDependencies(ShopService, EconomyService, InventoryService, m_ItemDatabase, GameStateService);
             m_QuestJournalUI?.SetDependencies(QuestService, m_QuestDatabase, m_ItemDatabase, GameStateService);
+            m_FishingMiniGameUI?.SetDependencies(FishingService, GameStateService, GameClock, m_AudioService);
+            m_CraftingPanelUI?.SetDependencies(CraftingService, m_CraftingDatabase, InventoryService, m_ItemDatabase, GameStateService, m_AudioService);
             m_SettingsPanelUI?.SetDependencies(SettingsService.Shared, GameStateService, m_AudioService);
             m_MapPanelUI?.SetDependencies(
                 m_PlayerMotor != null ? m_PlayerMotor.transform : null,
@@ -461,6 +535,21 @@ namespace DreamIsland.Core
             {
                 m_PlayerToolController.ToolFeedback += HandleToolFeedbackAudio;
             }
+
+            if (FishingService != null)
+            {
+                FishingService.FishCaught += HandleFishCaughtProgression;
+            }
+
+            if (CraftingService != null)
+            {
+                CraftingService.ItemCrafted += HandleItemCraftedProgression;
+            }
+
+            if (AnimalService != null)
+            {
+                AnimalService.AnimalCared += HandleAnimalCaredProgression;
+            }
         }
 
         private void UnbindProgressionEvents()
@@ -509,6 +598,10 @@ namespace DreamIsland.Core
             {
                 m_PlayerToolController.ToolFeedback -= HandleToolFeedbackAudio;
             }
+
+            if (FishingService != null) FishingService.FishCaught -= HandleFishCaughtProgression;
+            if (CraftingService != null) CraftingService.ItemCrafted -= HandleItemCraftedProgression;
+            if (AnimalService != null) AnimalService.AnimalCared -= HandleAnimalCaredProgression;
         }
 
         private void HandleResourceNodeDepleted(ResourceNode node)
@@ -573,6 +666,22 @@ namespace DreamIsland.Core
             m_AudioService?.PlaySfx(SoundCueId.QuestComplete);
         }
 
+        private void HandleFishCaughtProgression(FishCatalogInfo fish, int amount)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.CatchFish, fish.FishId, amount, $"fish_{fish.FishId}_{++_progressionEventSeq}");
+        }
+
+        private void HandleItemCraftedProgression(string recipeId, string outputItemId, int amount)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.CraftItem, outputItemId, amount, $"craft_{recipeId}_{++_progressionEventSeq}");
+        }
+
+        private void HandleAnimalCaredProgression(string instanceId, string animalId)
+        {
+            QuestService?.RecordEvent(QuestObjectiveType.CareAnimal, animalId, 1, $"care_{instanceId}_{++_progressionEventSeq}");
+            m_AudioService?.PlaySfx(SoundCueId.Harvest);
+        }
+
         private void HandleToolFeedbackAudio(string _, bool __)
         {
             if (m_PlayerToolController == null) return;
@@ -632,6 +741,7 @@ namespace DreamIsland.Core
 
             GameClock.SleepToNextDay();
             FarmingService?.AdvanceDay();
+            AnimalService?.AdvanceDay();
             ShopService?.ResetDailyStock();
 
             if (_resourceNodes != null)
@@ -709,6 +819,29 @@ namespace DreamIsland.Core
             }
 
             OpenModalPanel(m_ShopPanelUI);
+        }
+
+        private void OpenCraftingPanel()
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused)
+            {
+                return;
+            }
+
+            OpenModalPanel(m_CraftingPanelUI);
+        }
+
+        private void OpenFishingMiniGame(FishingSpot spot)
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused || m_FishingMiniGameUI == null)
+            {
+                return;
+            }
+
+            CloseModalPanelsExcept(m_FishingMiniGameUI);
+            m_FishingMiniGameUI.OpenForSpot(spot);
+            UIPanelManager?.OpenExclusiveModal(m_FishingMiniGameUI);
+            m_AudioService?.PlaySfx(SoundCueId.FishSplash);
         }
 
         private void ToggleQuestJournal()
@@ -840,6 +973,18 @@ namespace DreamIsland.Core
                 return;
             }
 
+            if (m_CraftingPanelUI != null && m_CraftingPanelUI.IsOpen)
+            {
+                m_CraftingPanelUI.Close();
+                return;
+            }
+
+            if (m_FishingMiniGameUI != null && m_FishingMiniGameUI.IsOpen)
+            {
+                m_FishingMiniGameUI.Close();
+                return;
+            }
+
             if (m_PlacementController != null && m_PlacementController.CancelActivePlacement(notifyFeedback: true))
             {
                 return;
@@ -874,6 +1019,16 @@ namespace DreamIsland.Core
             if (m_SettingsPanelUI != null && m_SettingsPanelUI != keepPanel && m_SettingsPanelUI.IsOpen)
             {
                 m_SettingsPanelUI.Close();
+            }
+
+            if (m_CraftingPanelUI != null && m_CraftingPanelUI != keepPanel && m_CraftingPanelUI.IsOpen)
+            {
+                m_CraftingPanelUI.Close();
+            }
+
+            if (m_FishingMiniGameUI != null && m_FishingMiniGameUI != keepPanel && m_FishingMiniGameUI.IsOpen)
+            {
+                m_FishingMiniGameUI.Close();
             }
         }
     }

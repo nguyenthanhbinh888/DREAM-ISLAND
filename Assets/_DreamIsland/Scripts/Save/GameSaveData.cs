@@ -56,6 +56,22 @@ namespace DreamIsland.Save
     }
 
     /// <summary>
+    /// Serializable animal care & position entry without UnityEngine.Object references.
+    /// </summary>
+    [Serializable]
+    public struct AnimalSaveData
+    {
+        public string instanceId;
+        public string animalId;
+        public float posX;
+        public float posY;
+        public bool fedToday;
+        public bool pettedToday;
+        public bool producedToday;
+        public bool hasReadyProduct;
+    }
+
+    /// <summary>
     /// Root JSON DTO for DREAM ISLAND local saves (schemaVersion = 1).
     /// </summary>
     [Serializable]
@@ -79,5 +95,6 @@ namespace DreamIsland.Save
         public List<PlacedObjectSaveData> placedObjects = new List<PlacedObjectSaveData>();
         public List<string> unlockedAreaIds = new List<string>();
         public bool tutorialDismissed;
+        public List<AnimalSaveData> animals = new List<AnimalSaveData>();
     }
 }

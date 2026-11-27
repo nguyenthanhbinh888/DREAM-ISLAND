@@ -35,6 +35,11 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | UI Gold Coin & Quest Scroll | `Assets/_DreamIsland/Art/UI/spr_ui_gold_coin.png`, `spr_ui_quest_icon.png` | 32x32 (32 PPU) | Self-generated cozy UI art (Python Pillow) | Project-owned / CC0 | `ACTIVE_FINAL` — Hoàn thiện M7.2/M7.4 |
 | Furniture Set (6 items) | `Assets/_DreamIsland/Art/Furniture/spr_furn_*.png` (Chair, Table, FlowerPot, GardenLamp, WoodenFence 32x32; StoneBench 64x32) | 32 PPU | Self-generated cozy pixel art (Python Pillow) | Project-owned / CC0 | `ACTIVE_FINAL` — Hoàn thiện M7.4 |
 | Bridge Gate Broken & Restored | `Assets/_DreamIsland/Art/Environment/spr_world_bridge_broken.png`, `spr_world_bridge_restored.png` | 96x64 (32 PPU) | Self-generated cozy pixel art (Python Pillow) | Project-owned / CC0 | `ACTIVE_FINAL` — Hoàn thiện M7.4 |
+| M6 Stretch Item Icons Sheet | `Assets/_DreamIsland/Art/Items/spr_items_m6_sheet.png` | 128x128 (4x4 @ 32x32, 32 PPU) | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — Fishing/Crafting/Animals/Crops |
+| M6 Crops Growth Sheet | `Assets/_DreamIsland/Art/Crops/spr_crops_m6_sheet.png` | 128x64 (4x2 @ 32x32, 32 PPU) | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — Sunflower & Pumpkin |
+| M6 Animals Sheet | `Assets/_DreamIsland/Art/Animals/spr_animals_m6_sheet.png` | 128x64 (4x2 @ 32x32, 32 PPU) | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — Chicken & Rabbit |
+| Crafting Workbench & Fishing Spot | `spr_world_workbench.png` (48x48), `spr_world_fishing_spot.png` (32x32) | 32 PPU | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — M6 World Props |
+| M6 Furniture Expansion (4 items) | `spr_furn_mailbox.png`, `spr_furn_stone_well.png`, `spr_furn_wood_crate.png`, `spr_furn_scarecrow.png` | 32x32 (32 PPU) | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — 10 Total Decorations |
 
 ---
 
@@ -51,3 +56,5 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | Crop Harvest SFX | `Assets/_DreamIsland/Audio/SFX/sfx_harvest.wav` | SFX (Ascending harvest chime) | Self-synthesized PCM WAV (Python script, M7.3) | Project-owned / CC0 | `ACTIVE_FINAL` |
 | Shop Coin SFX | `Assets/_DreamIsland/Audio/SFX/sfx_shop_coin.wav` | SFX (Gold coin sparkle) | Self-synthesized PCM WAV (Python script, M7.3) | Project-owned / CC0 | `ACTIVE_FINAL` |
 | Quest Complete SFX | `Assets/_DreamIsland/Audio/SFX/sfx_quest_complete.wav` | SFX (Cozy fanfare triad) | Self-synthesized PCM WAV (Python script, M7.3) | Project-owned / CC0 | `ACTIVE_FINAL` |
+| Fishing Splash SFX | `Assets/_DreamIsland/Audio/SFX/sfx_fish_splash.wav` | SFX (Water splash & catch ding) | Self-synthesized PCM WAV (Python script, M6) | Project-owned / CC0 | `ACTIVE_FINAL` |
+| Craft Complete SFX | `Assets/_DreamIsland/Audio/SFX/sfx_craft_complete.wav` | SFX (Workbench taps & sparkle) | Self-synthesized PCM WAV (Python script, M6) | Project-owned / CC0 | `ACTIVE_FINAL` |

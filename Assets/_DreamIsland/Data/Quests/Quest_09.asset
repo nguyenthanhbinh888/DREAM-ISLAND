@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7353fdee8998a14ba9946de3233e0bc, type: 3}
+  m_Name: Quest_09
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Quest.QuestDefinition
+  m_QuestId: q09_cozy_caretaker
+  m_Title: "Ng\u01B0\u1EDDi b\u1EA1n c\u1EE7a mu\xF4ng th\xFA"
+  m_Description: "Mua/ch\u1EBF t\u1EA1o C\u1ECF th\u1EE9c \u0103n v\xE0 cho G\xE0 ho\u1EB7c Th\u1ECF tr\xEAn \u0111\u1EA3o \u0103n."
+  m_PrerequisiteQuestId: q08_island_crafter
+  m_Objectives:
+  - description: "Ch\u0103m s\xF3c v\u1EADt nu\xF4i"
+    objectiveType: 11
+    targetId: 
+    requiredCount: 1
+  m_RewardGold: 80
+  m_RewardItemId: furn_scarecrow
+  m_RewardItemAmount: 1

@@ -40,3 +40,27 @@ MonoBehaviour:
   - itemId: furn_stone_bench
     buyPriceOverride: 0
     maxStock: -1
+  - itemId: tool_fishing_rod
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: seed_sunflower
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: seed_pumpkin
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: res_animal_feed
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_mailbox
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_stone_well
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_wood_crate
+    buyPriceOverride: 0
+    maxStock: -1
+  - itemId: furn_scarecrow
+    buyPriceOverride: 0
+    maxStock: -1

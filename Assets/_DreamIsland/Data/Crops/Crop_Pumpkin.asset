@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50a16e0e26b90aa4d9d2221bffbb9ea8, type: 3}
+  m_Name: Crop_Pumpkin
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Farming.CropDefinition
+  m_CropId: crop_pumpkin
+  m_DisplayName: "B\xED ng\xF4"
+  m_SeedItemId: seed_pumpkin
+  m_HarvestItemId: crop_pumpkin
+  m_HarvestAmount: 1
+  m_GrowthDays: 6
+  m_RequiresDailyWater: 1
+  m_StageSprites:
+  - {fileID: -1253782826, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}
+  - {fileID: -1509939922, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}
+  - {fileID: -1557705326, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}
+  - {fileID: 1821770680, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}

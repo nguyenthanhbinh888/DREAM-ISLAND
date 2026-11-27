@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50a16e0e26b90aa4d9d2221bffbb9ea8, type: 3}
+  m_Name: Crop_Sunflower
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Farming.CropDefinition
+  m_CropId: crop_sunflower
+  m_DisplayName: "Hoa h\u01B0\u1EDBng d\u01B0\u01A1ng"
+  m_SeedItemId: seed_sunflower
+  m_HarvestItemId: crop_sunflower
+  m_HarvestAmount: 1
+  m_GrowthDays: 4
+  m_RequiresDailyWater: 1
+  m_StageSprites:
+  - {fileID: 1588022547, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}
+  - {fileID: 863518928, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}
+  - {fileID: 897860831, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}
+  - {fileID: -873070431, guid: 94f70afa71e5cd1479a60837ae7a936a, type: 3}

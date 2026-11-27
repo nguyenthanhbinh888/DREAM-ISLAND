@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DreamIsland.Animals;
 using DreamIsland.Audio;
 using DreamIsland.Building;
 using DreamIsland.Core;
+using DreamIsland.Crafting;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
+using DreamIsland.Fishing;
 using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
@@ -200,6 +203,7 @@ namespace DreamIsland.Editor
             ValidateM4Systems(scene, bootstrapper, errors);
             ValidateM5Systems(scene, bootstrapper, errors);
             ValidateM7Systems(scene, bootstrapper, errors);
+            ValidateM6Systems(scene, bootstrapper, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -831,6 +835,61 @@ namespace DreamIsland.Editor
                     if (prop == null || prop.objectReferenceValue == null)
                     {
                         errors.Add($"GameBootstrapper is missing M7 reference '{propName}'.");
+                    }
+                }
+            }
+        }
+
+        private static void ValidateM6Systems(Scene scene, GameBootstrapper bootstrapper, List<string> errors)
+        {
+            var itemDb = AssetDatabase.LoadAssetAtPath<ItemDatabase>(M2SceneAndAssetBuilder.ItemDatabasePath);
+            var cropDb = AssetDatabase.LoadAssetAtPath<CropDatabase>(M3SceneAndAssetBuilder.CropDatabasePath);
+            var furnDb = AssetDatabase.LoadAssetAtPath<FurnitureDatabase>(M5SceneAndAssetBuilder.FurnitureDatabasePath);
+            var questDb = AssetDatabase.LoadAssetAtPath<QuestDatabase>(M4SceneAndAssetBuilder.QuestDatabasePath);
+            var shopCatalog = AssetDatabase.LoadAssetAtPath<ShopCatalogDefinition>(M4SceneAndAssetBuilder.ShopCatalogPath);
+            var fishDb = AssetDatabase.LoadAssetAtPath<FishDatabase>(M6SceneAndAssetBuilder.FishDatabasePath);
+            var craftDb = AssetDatabase.LoadAssetAtPath<CraftingDatabase>(M6SceneAndAssetBuilder.CraftingDatabasePath);
+            var animalDb = AssetDatabase.LoadAssetAtPath<AnimalDatabase>(M6SceneAndAssetBuilder.AnimalDatabasePath);
+
+            if (cropDb != null && cropDb.Crops.Count < 5) errors.Add($"Expected >= 5 crops in M6, found {cropDb.Crops.Count}");
+            if (furnDb != null && furnDb.Furniture.Count < 8) errors.Add($"Expected >= 8 furniture in M6, found {furnDb.Furniture.Count}");
+            if (questDb != null && questDb.Quests.Count < 8) errors.Add($"Expected >= 8 quests in M6, found {questDb.Quests.Count}");
+            if (fishDb == null || fishDb.Fish.Count < 5) errors.Add("FishDatabase missing or < 5 fish.");
+            else errors.AddRange(fishDb.Validate(itemDb));
+
+            if (craftDb == null || craftDb.Recipes.Count < 5) errors.Add("CraftingDatabase missing or < 5 recipes.");
+            else errors.AddRange(craftDb.Validate(itemDb));
+
+            if (animalDb == null || animalDb.Animals.Count < 2) errors.Add("AnimalDatabase missing or < 2 animal definitions.");
+            else errors.AddRange(animalDb.Validate(itemDb));
+
+            if (furnDb != null) errors.AddRange(furnDb.Validate(itemDb, shopCatalog));
+
+            ValidateSceneComponent<FishingSpot>(scene, errors);
+            ValidateSceneComponent<CraftingStation>(scene, errors);
+            ValidateSceneComponent<AnimalController>(scene, errors);
+            ValidateSceneComponent<FishingMiniGameUI>(scene, errors);
+            ValidateSceneComponent<CraftingPanelUI>(scene, errors);
+
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] bootProps =
+                {
+                    "m_FishDatabase",
+                    "m_CraftingDatabase",
+                    "m_AnimalDatabase",
+                    "m_CraftingStation",
+                    "m_FishingMiniGameUI",
+                    "m_CraftingPanelUI"
+                };
+
+                foreach (string propName in bootProps)
+                {
+                    SerializedProperty prop = serBoot.FindProperty(propName);
+                    if (prop == null || prop.objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing M6 reference '{propName}'.");
                     }
                 }
             }

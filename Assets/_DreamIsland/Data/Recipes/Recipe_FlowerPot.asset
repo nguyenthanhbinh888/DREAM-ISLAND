@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e8b28595b78304cae19f289fa1e1c3, type: 3}
+  m_Name: Recipe_FlowerPot
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Crafting.RecipeDefinition
+  m_RecipeId: recipe_flower_pot
+  m_DisplayName: "Ch\u1EADu hoa g\u1ED1m"
+  m_Description: "Ch\u1EBF t\xE1c ch\u1EADu hoa t\u1EEB \u0110\xE1 v\xE0 D\xE2u t\xE2y."
+  m_Ingredients:
+  - itemId: res_stone
+    amount: 2
+  - itemId: crop_strawberry
+    amount: 1
+  m_OutputItemId: furn_flower_pot
+  m_OutputAmount: 1
+  m_CraftingDuration: 0

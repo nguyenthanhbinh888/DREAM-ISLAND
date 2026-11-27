@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 449636c655171d94a842ed73f62b8173, type: 3}
+  m_Name: Furniture_Mailbox
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Building.FurnitureDefinition
+  m_FurnitureId: furn_mailbox
+  m_DisplayName: "H\xF2m th\u01B0 g\u1ED7"
+  m_Description: "H\xF2m th\u01B0 nh\u1ECF xinh \u0111\u1EB7t tr\u01B0\u1EDBc nh\xE0."
+  m_FootprintSize: {x: 1, y: 1}
+  m_CanRotate: 1
+  m_BuyPrice: 30
+  m_SellPrice: 15
+  m_PreviewSprite: {fileID: 21300000, guid: 483bfb0c1d128754abd7458f0fc5243e, type: 3}
+  m_WorldPrefab: {fileID: 3719344954848462045, guid: 0eadb5a59810a074e89bf45e5f1ecdd0, type: 3}

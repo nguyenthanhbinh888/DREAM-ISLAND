@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e8b28595b78304cae19f289fa1e1c3, type: 3}
+  m_Name: Recipe_AnimalFeed
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Crafting.RecipeDefinition
+  m_RecipeId: recipe_animal_feed
+  m_DisplayName: "C\u1ECF th\u1EE9c \u0103n"
+  m_Description: "L\xE0m 3 b\xF3 c\u1ECF th\u1EE9c \u0103n cho v\u1EADt nu\xF4i."
+  m_Ingredients:
+  - itemId: crop_carrot
+    amount: 1
+  - itemId: res_wood
+    amount: 1
+  m_OutputItemId: res_animal_feed
+  m_OutputAmount: 3
+  m_CraftingDuration: 0

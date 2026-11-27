@@ -264,7 +264,7 @@ namespace DreamIsland.Editor
             return furnDb;
         }
 
-        private static GameObject BuildPlacedFurniturePrefab(
+        internal static GameObject BuildPlacedFurniturePrefab(
             string prefabPath,
             string furnitureId,
             Sprite sprite,

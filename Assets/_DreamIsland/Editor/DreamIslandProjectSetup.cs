@@ -51,6 +51,17 @@ namespace DreamIsland.Editor
         public const string BridgeBrokenPath = "Assets/_DreamIsland/Art/Environment/spr_world_bridge_broken.png";
         public const string BridgeRestoredPath = "Assets/_DreamIsland/Art/Environment/spr_world_bridge_restored.png";
 
+        // M6 Stretch Content Sprites
+        public const string ItemsM6SheetPath = "Assets/_DreamIsland/Art/Items/spr_items_m6_sheet.png";
+        public const string CropsM6SheetPath = "Assets/_DreamIsland/Art/Crops/spr_crops_m6_sheet.png";
+        public const string AnimalsM6SheetPath = "Assets/_DreamIsland/Art/Animals/spr_animals_m6_sheet.png";
+        public const string WorkbenchSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_workbench.png";
+        public const string FishingSpotSpritePath = "Assets/_DreamIsland/Art/Environment/spr_world_fishing_spot.png";
+        public const string FurnMailboxPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_mailbox.png";
+        public const string FurnStoneWellPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_stone_well.png";
+        public const string FurnWoodCratePath = "Assets/_DreamIsland/Art/Furniture/spr_furn_wood_crate.png";
+        public const string FurnScarecrowPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_scarecrow.png";
+
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
         public const string RegularFontAssetPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular SDF.asset";
@@ -229,6 +240,78 @@ namespace DreamIsland.Editor
             EditorUtility.SetDirty(rendererData);
         }
 
+        private static void ConfigureM6Sprites()
+        {
+            if (File.Exists(ItemsM6SheetPath))
+            {
+                var m6Items = new (string name, int col, int rowFromTop)[]
+                {
+                    ("icon_tool_fishing_rod", 0, 0),
+                    ("icon_fish_blue", 1, 0),
+                    ("icon_fish_clownfish", 2, 0),
+                    ("icon_fish_gold", 3, 0),
+                    ("icon_fish_jellyfish", 0, 1),
+                    ("icon_fish_rainbow", 1, 1),
+                    ("icon_seed_sunflower", 2, 1),
+                    ("icon_crop_sunflower", 3, 1),
+                    ("icon_seed_pumpkin", 0, 2),
+                    ("icon_crop_pumpkin", 1, 2),
+                    ("icon_res_animal_feed", 2, 2),
+                    ("icon_prod_egg", 3, 2),
+                    ("icon_prod_wool", 0, 3),
+                    ("icon_food_fish_skewer", 1, 3),
+                    ("icon_food_veggie_salad", 2, 3)
+                };
+
+                var rects = m6Items.Select(icon => CreateSpriteRect(
+                    icon.name,
+                    new Rect(icon.col * 32, (3 - icon.rowFromTop) * 32, 32, 32),
+                    new Vector2(0.5f, 0.5f))).ToList();
+                ConfigureMultipleSpriteSheet(ItemsM6SheetPath, rects);
+            }
+
+            if (File.Exists(CropsM6SheetPath))
+            {
+                string[] m6Crops = { "sunflower", "pumpkin" };
+                var cropRects = new List<SpriteRect>(8);
+                for (int row = 0; row < m6Crops.Length; row++)
+                {
+                    for (int stage = 0; stage < 4; stage++)
+                    {
+                        cropRects.Add(CreateSpriteRect(
+                            $"crop_{m6Crops[row]}_{stage}",
+                            new Rect(stage * 32, (1 - row) * 32, 32, 32),
+                            new Vector2(0.5f, 0.15f)));
+                    }
+                }
+                ConfigureMultipleSpriteSheet(CropsM6SheetPath, cropRects);
+            }
+
+            if (File.Exists(AnimalsM6SheetPath))
+            {
+                string[] animals = { "chicken", "rabbit" };
+                var animalRects = new List<SpriteRect>(8);
+                for (int row = 0; row < animals.Length; row++)
+                {
+                    for (int frame = 0; frame < 4; frame++)
+                    {
+                        animalRects.Add(CreateSpriteRect(
+                            $"animal_{animals[row]}_{frame}",
+                            new Rect(frame * 32, (1 - row) * 32, 32, 32),
+                            new Vector2(0.5f, 0.15f)));
+                    }
+                }
+                ConfigureMultipleSpriteSheet(AnimalsM6SheetPath, animalRects);
+            }
+
+            if (File.Exists(WorkbenchSpritePath)) ConfigureSingleSprite(WorkbenchSpritePath, new Vector2(0.5f, 0.18f), Vector4.zero);
+            if (File.Exists(FishingSpotSpritePath)) ConfigureSingleSprite(FishingSpotSpritePath, new Vector2(0.5f, 0.50f), Vector4.zero);
+            if (File.Exists(FurnMailboxPath)) ConfigureSingleSprite(FurnMailboxPath, new Vector2(0.5f, 0.28f), Vector4.zero);
+            if (File.Exists(FurnStoneWellPath)) ConfigureSingleSprite(FurnStoneWellPath, new Vector2(0.5f, 0.35f), Vector4.zero);
+            if (File.Exists(FurnWoodCratePath)) ConfigureSingleSprite(FurnWoodCratePath, new Vector2(0.5f, 0.40f), Vector4.zero);
+            if (File.Exists(FurnScarecrowPath)) ConfigureSingleSprite(FurnScarecrowPath, new Vector2(0.5f, 0.20f), Vector4.zero);
+        }
+
         private static void ConfigureProjectMetadata()
         {
             PlayerSettings.productName = "DREAM ISLAND";
@@ -358,6 +441,8 @@ namespace DreamIsland.Editor
             ConfigureSingleSprite(FurnStoneBenchPath, new Vector2(0.5f, 0.50f), Vector4.zero);
             ConfigureSingleSprite(BridgeBrokenPath, new Vector2(0.5f, 0.50f), Vector4.zero);
             ConfigureSingleSprite(BridgeRestoredPath, new Vector2(0.5f, 0.50f), Vector4.zero);
+
+            ConfigureM6Sprites();
 
             // Create Tile assets
             Directory.CreateDirectory(TilesFolder);

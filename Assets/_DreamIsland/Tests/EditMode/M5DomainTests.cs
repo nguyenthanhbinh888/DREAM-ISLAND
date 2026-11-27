@@ -44,7 +44,7 @@ namespace DreamIsland.Tests.EditMode
             Assert.IsNotNull(furnDb);
 
             Assert.That(furnDb.Validate(itemDb, shopCatalog), Is.Empty);
-            Assert.That(furnDb.Furniture.Count, Is.EqualTo(6));
+            Assert.That(furnDb.Furniture.Count, Is.GreaterThanOrEqualTo(6));
 
             string[] requiredIds =
             {

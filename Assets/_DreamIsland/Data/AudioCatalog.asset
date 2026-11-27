@@ -21,3 +21,5 @@ MonoBehaviour:
   m_Harvest: {fileID: 8300000, guid: 4ef34a19cd83726439f051f1fedf1d61, type: 3}
   m_ShopCoin: {fileID: 8300000, guid: d95c8248c3820f2489722dad2f5ea199, type: 3}
   m_QuestComplete: {fileID: 8300000, guid: 025030a62653871499570e06129f71fc, type: 3}
+  m_FishSplash: {fileID: 8300000, guid: 24f15db4bd38354498c19ff63fda37a2, type: 3}
+  m_CraftComplete: {fileID: 8300000, guid: 25673eba38cef864fba997696bc3b314, type: 3}

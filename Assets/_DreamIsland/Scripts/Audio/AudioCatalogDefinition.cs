@@ -10,7 +10,9 @@ namespace DreamIsland.Audio
         FarmWater = 3,
         Harvest = 4,
         ShopCoin = 5,
-        QuestComplete = 6
+        QuestComplete = 6,
+        FishSplash = 7,
+        CraftComplete = 8
     }
 
     /// <summary>
@@ -31,6 +33,8 @@ namespace DreamIsland.Audio
         [SerializeField] private AudioClip m_Harvest;
         [SerializeField] private AudioClip m_ShopCoin;
         [SerializeField] private AudioClip m_QuestComplete;
+        [SerializeField] private AudioClip m_FishSplash;
+        [SerializeField] private AudioClip m_CraftComplete;
 
         public AudioClip BgmMorning => m_BgmMorning;
         public AudioClip AmbienceShore => m_AmbienceShore;
@@ -44,7 +48,9 @@ namespace DreamIsland.Audio
             AudioClip farmWater,
             AudioClip harvest,
             AudioClip shopCoin,
-            AudioClip questComplete)
+            AudioClip questComplete,
+            AudioClip fishSplash = null,
+            AudioClip craftComplete = null)
         {
             m_BgmMorning = bgmMorning;
             m_AmbienceShore = ambienceShore;
@@ -55,6 +61,8 @@ namespace DreamIsland.Audio
             m_Harvest = harvest;
             m_ShopCoin = shopCoin;
             m_QuestComplete = questComplete;
+            m_FishSplash = fishSplash != null ? fishSplash : harvest;
+            m_CraftComplete = craftComplete != null ? craftComplete : questComplete;
         }
 
         public AudioClip ResolveCue(SoundCueId cueId)
@@ -68,6 +76,8 @@ namespace DreamIsland.Audio
                 SoundCueId.Harvest => m_Harvest,
                 SoundCueId.ShopCoin => m_ShopCoin,
                 SoundCueId.QuestComplete => m_QuestComplete,
+                SoundCueId.FishSplash => m_FishSplash != null ? m_FishSplash : m_Harvest,
+                SoundCueId.CraftComplete => m_CraftComplete != null ? m_CraftComplete : m_QuestComplete,
                 _ => m_UiClick
             };
         }

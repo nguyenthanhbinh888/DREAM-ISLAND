@@ -101,3 +101,18 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - `M7SceneAndAssetBuilder`: Exit `0`, `DreamIslandValidator`: Pass (`0` errors).
 - EditMode Tests: `40/40` Passed (`M1–M5 + M7`).
 - PlayMode Tests: `22/22` Passed (`M1–M5 + M7`), `0` compiler warnings.
+
+---
+
+## [0.8.0-m6] - 2026-11-27 — Milestone 6: Fishing, Crafting, Animals & Content Expansion
+### Added
+- Fishing Loop (`M6.1`): `FishDefinition`, `FishDatabase` (`IFishCatalog` / `InMemoryFishCatalog`, 5 loài cá `fish_blue`, `fish_clownfish`, `fish_gold`, `fish_jellyfish`, `fish_rainbow`), `FishingService` (bảng xác suất trọng số có seed test deterministic & kiểm tra đầy túi atomic), `FishingSpot` (`[E]` & `ToolType.FishingRod`) đặt tại cầu tàu `Home Cove` và bờ `Meadow Farm`, `FishingMiniGameUI` (`Space`/Nút Giật cần, `Esc` hủy an toàn), `tool_fishing_rod` mua tại Shop hoặc chế tạo.
+- Crafting Station (`M6.2`): `RecipeDefinition`, `CraftingDatabase` (`ICraftingCatalog` với 7 công thức `recipe_fishing_rod`, `recipe_animal_feed`, `recipe_chair`, `recipe_wood_crate`, `recipe_flower_pot`, `recipe_fish_skewer`, `recipe_veggie_salad`), `CraftingService` (mô phỏng trừ nguyên liệu + kiểm tra chỗ trống sau khi trừ hoàn toàn atomic), `CraftingStation` (`(-6.5, 1.5)`), `RecipeRowViewUI` & `CraftingPanelUI`.
+- Animals (`M6.3`): `AnimalDefinition` (`Chicken`, `Rabbit`), `AnimalDatabase`, `AnimalService` (vuốt ve, cho ăn `res_animal_feed` sinh sản phẩm `prod_egg` / `prod_wool_tuft` 1 lần/ngày, reset qua `AdvanceDay()` khi ngủ), `AnimalController` (di chuyển giới hạn vùng & tránh collider `Obstacles`/`WorldBounds`/`Player`, animation 4 khung), tích hợp `AnimalSaveData` vào `GameSaveData` & `SaveService`.
+- Content Expansion & Assets (`M6.4`): mở rộng `CropDatabase` lên **5 cây trồng** (thêm `crop_sunflower` 4d & `crop_pumpkin` 6d), `FurnitureDatabase` lên **10 đồ trang trí** (thêm `furn_mailbox`, `furn_stone_well`, `furn_wood_crate`, `furn_scarecrow`), `QuestDatabase` lên **9 nhiệm vụ** (thêm `q07_first_catch`, `q08_island_crafter`, `q09_cozy_caretaker` với `CatchFish`/`CraftItem`/`CareAnimal`), nâng cấp `ShopPanel` (`20` buy rows) & `QuestJournalPanel` (`ScrollRect` `10` rows), bổ sung pixel art 32 PPU & 2 SFX (`sfx_fish_splash.wav`, `sfx_craft_complete.wav`) ghi nhận `ACTIVE_FINAL` tại `ASSET_CREDITS.md`.
+- Builder, Validator & Tests: `M6SceneAndAssetBuilder.cs`, mở rộng `DreamIslandProjectSetup.cs`, `DreamIslandValidator.cs`, `ToastFeedbackUI.cs`, `WorldVfxController.cs`, `GameBootstrapper.cs`, `M6DomainTests.cs` (4 EditMode tests) & `M6IntegrationTests.cs` (4 PlayMode tests).
+
+### Verified
+- `M6SceneAndAssetBuilder`: Exit `0`, `DreamIslandValidator`: Pass (`0` errors).
+- EditMode Tests: `44/44` Passed (`M1–M5 + M7 + M6`).
+- PlayMode Tests: `26/26` Passed (`M1–M5 + M7 + M6`), `0` compiler warnings.

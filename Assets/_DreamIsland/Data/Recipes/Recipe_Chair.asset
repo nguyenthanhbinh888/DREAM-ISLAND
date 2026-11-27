@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28e8b28595b78304cae19f289fa1e1c3, type: 3}
+  m_Name: Recipe_Chair
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Crafting.RecipeDefinition
+  m_RecipeId: recipe_chair
+  m_DisplayName: "Gh\u1EBF g\u1ED7 th\u1EE7 c\xF4ng"
+  m_Description: "\u0110\xF3ng gh\u1EBF g\u1ED7 \u1EA5m \xE1p t\u1EEB 4 G\u1ED7."
+  m_Ingredients:
+  - itemId: res_wood
+    amount: 4
+  m_OutputItemId: furn_chair
+  m_OutputAmount: 1
+  m_CraftingDuration: 0
