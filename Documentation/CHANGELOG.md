@@ -116,3 +116,23 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - `M6SceneAndAssetBuilder`: Exit `0`, `DreamIslandValidator`: Pass (`0` errors).
 - EditMode Tests: `44/44` Passed (`M1–M5 + M7 + M6`).
 - PlayMode Tests: `26/26` Passed (`M1–M5 + M7 + M6`), `0` compiler warnings.
+
+---
+
+## [0.9.0-cozy] - 2026-11-29 — Cozy Living Island (Hướng 1) & UI Scroll Fix
+### Added
+- **Dân đảo, Hội thoại & Tình cảm (`DreamIsland.Social`):** `NpcDefinition`, `NpcDatabase` (2 dân đảo `Bác Ba` & `Bé Mây`), `NpcService` (nói chuyện hàng ngày `+10 ♥`, tặng quà `+25 ♥` / quà yêu thích `+40 ♥`, tối đa `500 ♥` = 5 tim), `IslandNpcController` (đi dạo giới hạn vùng, tránh collider), `NpcDialoguePanelUI`.
+- **Hòm thư trước nhà (`MailboxService`):** `HomeMailbox.prefab` (`(-1.15, 3.15)`), `MailboxPanelUI`, thư chào mừng Ngày 1 & thư mốc tiến trình (Ngày 2, mở cầu Meadow Farm, đạt `>= 100 ♥`) kèm cơ chế chống nhận trùng quà đính kèm.
+- **Thời tiết & Tưới tự động (`WeatherService`):** Ngày 1–2 cố định `Nắng đẹp` (`Sunny`), từ Ngày 3 trở đi có xác suất `Mưa nhẹ` (`Rainy`), tự tưới đất qua `FarmingService.WaterAllTilledPlots()`, huy hiệu `HudWeatherView`.
+- **Năng lượng mềm, Ăn món & Ghế nghỉ (`EnergyService`):** `EnergyService` (`100/100 NL`, không bao giờ khóa thao tác khi về 0), `HudEnergyView`, `Chuột phải` ăn món `ItemCategory.Food` (`+35`/`+50 NL`) hoặc nghỉ bên `furn_chair`/`furn_stone_bench` (`+15 NL`) giữ nguyên `[E]` thu hồi.
+- **Không khí ban đêm & Âm thanh:** `GardenLampLightController` bật `Light2D` ấm cho `Furniture_GardenLamp` từ `17:30`, `CozyAtmosphereController` (hạt mưa, đom đóm buổi tối `>= 18:30`, SFX bước chân `sfx_footstep.wav`, chuông `sfx_npc_chime.wav`).
+- **Save/Load, Validator & Tests:** Mở rộng `GameSaveData` & `SaveService` lưu Weather, Energy, NpcSaveData, Mail read/claimed; `CozyLivingBuilder.cs`, mở rộng `DreamIslandValidator.cs`, `CozyLivingDomainTests.cs` (4 EditMode) & `CozyLivingIntegrationTests.cs` (4 PlayMode).
+
+### Fixed
+- Sửa lỗi `ScrollRect` `Content` thiếu `anchoredPosition = Vector2.zero; sizeDelta = Vector2.zero` trong `M6SceneAndAssetBuilder.cs` khiến icon bị ẩn bên trái và nút `Chế tạo` / `Nhận thưởng` bị cắt mép phải.
+- Điều chỉnh vị trí tuần tra của `Bác Ba` (`-3.6, 0.55`) & độ ưu tiên để không che tương tác `ShopStand` tại `(-1.8, 1.8)`.
+
+### Verified
+- `CozyLivingBuilder` + `DreamIslandValidator`: Pass (`0` errors).
+- EditMode Tests: `48/48` Passed (`M1–M7 + M6 + CozyLiving`).
+- PlayMode Tests: `30/30` Passed (`M1–M7 + M6 + CozyLiving`).

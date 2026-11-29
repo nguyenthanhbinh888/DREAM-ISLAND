@@ -5,7 +5,9 @@ using DreamIsland.Building;
 using DreamIsland.Economy;
 using DreamIsland.Farming;
 using DreamIsland.Inventory;
+using DreamIsland.Player;
 using DreamIsland.Quest;
+using DreamIsland.Social;
 using DreamIsland.TimeSystem;
 using UnityEngine;
 
@@ -30,6 +32,10 @@ namespace DreamIsland.Save
         private Func<bool> _getTutorialDismissed;
         private Action<bool> _restoreTutorialDismissed;
         private AnimalService _animalService;
+        private WeatherService _weatherService;
+        private EnergyService _energyService;
+        private NpcService _npcService;
+        private MailboxService _mailboxService;
 
         public string SavePath => _repository.SavePath;
         public bool HasSaveFile => _repository.Exists();
@@ -94,6 +100,18 @@ namespace DreamIsland.Save
             _animalService = animalService;
         }
 
+        public void BindCozyLivingServices(
+            WeatherService weatherService,
+            EnergyService energyService,
+            NpcService npcService,
+            MailboxService mailboxService)
+        {
+            _weatherService = weatherService;
+            _energyService = energyService;
+            _npcService = npcService;
+            _mailboxService = mailboxService;
+        }
+
         public GameSaveData CaptureSnapshot()
         {
             Vector2 pos = _getPlayerPosition();
@@ -114,7 +132,13 @@ namespace DreamIsland.Save
                 processedQuestEventIds = new List<string>(),
                 placedObjects = new List<PlacedObjectSaveData>(),
                 unlockedAreaIds = new List<string>(),
-                animals = new List<AnimalSaveData>()
+                animals = new List<AnimalSaveData>(),
+                weatherType = _weatherService != null ? (int)_weatherService.CurrentWeather : 0,
+                energy = _energyService != null ? _energyService.CurrentEnergy : EnergyService.DefaultMaxEnergy,
+                hasEnergy = _energyService != null,
+                npcs = new List<NpcSaveData>(),
+                readMailIds = _mailboxService != null ? _mailboxService.GetReadIdsSnapshot() : new List<string>(),
+                claimedMailIds = _mailboxService != null ? _mailboxService.GetClaimedIdsSnapshot() : new List<string>()
             };
 
             InventorySlotState[] slots = _inventory.GetSlotsSnapshot();
@@ -226,6 +250,22 @@ namespace DreamIsland.Save
                         pettedToday = a.PettedToday,
                         producedToday = a.ProducedToday,
                         hasReadyProduct = a.HasReadyProduct
+                    });
+                }
+            }
+
+            if (_npcService != null)
+            {
+                List<NpcRuntimeState> npcs = _npcService.GetAllSnapshots();
+                for (int i = 0; i < npcs.Count; i++)
+                {
+                    NpcRuntimeState n = npcs[i];
+                    data.npcs.Add(new NpcSaveData
+                    {
+                        npcId = n.NpcId,
+                        friendshipPoints = n.FriendshipPoints,
+                        talkedToday = n.TalkedToday,
+                        giftedToday = n.GiftedToday
                     });
                 }
             }
@@ -362,6 +402,41 @@ namespace DreamIsland.Save
                     });
                 }
                 _animalService.LoadStates(loadedAnimals);
+            }
+
+            if (_weatherService != null)
+            {
+                WeatherType loadedWeather = Enum.IsDefined(typeof(WeatherType), data.weatherType)
+                    ? (WeatherType)data.weatherType
+                    : WeatherType.Sunny;
+                _weatherService.LoadWeather(loadedWeather);
+            }
+
+            if (_energyService != null)
+            {
+                int restoredEnergy = data.hasEnergy ? data.energy : EnergyService.DefaultMaxEnergy;
+                _energyService.LoadEnergy(restoredEnergy);
+            }
+
+            if (_npcService != null && data.npcs != null)
+            {
+                var loadedNpcs = new List<NpcRuntimeState>(data.npcs.Count);
+                for (int i = 0; i < data.npcs.Count; i++)
+                {
+                    NpcSaveData saved = data.npcs[i];
+                    loadedNpcs.Add(new NpcRuntimeState(saved.npcId)
+                    {
+                        FriendshipPoints = saved.friendshipPoints,
+                        TalkedToday = saved.talkedToday,
+                        GiftedToday = saved.giftedToday
+                    });
+                }
+                _npcService.LoadStates(loadedNpcs);
+            }
+
+            if (_mailboxService != null)
+            {
+                _mailboxService.LoadState(data.readMailIds, data.claimedMailIds);
             }
 
             statusMessage = skippedUnknown > 0

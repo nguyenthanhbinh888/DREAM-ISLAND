@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca999b06ac077a34d95f3426e45e8043, type: 3}
+  m_Name: NpcDatabase
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Social.NpcDatabase
+  m_Npcs:
+  - {fileID: 11400000, guid: f160fcac7e18e4e44a4ecedb36e4fe63, type: 2}
+  - {fileID: 11400000, guid: 2a9ef6aa887b98149bda178d79cd4cdf, type: 2}

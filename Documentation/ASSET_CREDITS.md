@@ -40,6 +40,9 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | M6 Animals Sheet | `Assets/_DreamIsland/Art/Animals/spr_animals_m6_sheet.png` | 128x64 (4x2 @ 32x32, 32 PPU) | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — Chicken & Rabbit |
 | Crafting Workbench & Fishing Spot | `spr_world_workbench.png` (48x48), `spr_world_fishing_spot.png` (32x32) | 32 PPU | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — M6 World Props |
 | M6 Furniture Expansion (4 items) | `spr_furn_mailbox.png`, `spr_furn_stone_well.png`, `spr_furn_wood_crate.png`, `spr_furn_scarecrow.png` | 32x32 (32 PPU) | Self-generated cozy pixel art (Python Pillow, M6) | Project-owned / CC0 | `ACTIVE_FINAL` — 10 Total Decorations |
+| Island Villagers Sheet (Bác Ba & Bé Mây) | `Assets/_DreamIsland/Art/Characters/spr_npcs_cozy_sheet.png` | 128x64 (4x2 @ 32x32, 32 PPU) | Self-generated cozy pixel art (Python Pillow, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` — Cozy Living Villagers |
+| Cozy UI Icons Sheet (Weather & Heart) | `Assets/_DreamIsland/Art/UI/spr_ui_cozy_icons.png` | 96x32 (3x1 @ 32x32) | Self-generated cozy UI art (Python Pillow, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` — Sun/Rain/Heart Icons |
+| Home Cottage Mailbox | `Assets/_DreamIsland/Art/Environment/spr_world_mailbox_home.png` | 32x32 (32 PPU) | Self-generated cozy pixel art (Python Pillow, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` — Interactive Mailbox |
 
 ---
 
@@ -58,3 +61,5 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | Quest Complete SFX | `Assets/_DreamIsland/Audio/SFX/sfx_quest_complete.wav` | SFX (Cozy fanfare triad) | Self-synthesized PCM WAV (Python script, M7.3) | Project-owned / CC0 | `ACTIVE_FINAL` |
 | Fishing Splash SFX | `Assets/_DreamIsland/Audio/SFX/sfx_fish_splash.wav` | SFX (Water splash & catch ding) | Self-synthesized PCM WAV (Python script, M6) | Project-owned / CC0 | `ACTIVE_FINAL` |
 | Craft Complete SFX | `Assets/_DreamIsland/Audio/SFX/sfx_craft_complete.wav` | SFX (Workbench taps & sparkle) | Self-synthesized PCM WAV (Python script, M6) | Project-owned / CC0 | `ACTIVE_FINAL` |
+| Cozy Footstep SFX | `Assets/_DreamIsland/Audio/SFX/sfx_footstep.wav` | SFX (Soft grass/path step) | Self-synthesized PCM WAV (Python script, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` |
+| Villager & Mailbox Chime SFX | `Assets/_DreamIsland/Audio/SFX/sfx_npc_chime.wav` | SFX (Gentle two-note chime) | Self-synthesized PCM WAV (Python script, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` |

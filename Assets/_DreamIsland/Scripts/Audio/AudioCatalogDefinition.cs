@@ -12,7 +12,9 @@ namespace DreamIsland.Audio
         ShopCoin = 5,
         QuestComplete = 6,
         FishSplash = 7,
-        CraftComplete = 8
+        CraftComplete = 8,
+        Footstep = 9,
+        NpcChime = 10
     }
 
     /// <summary>
@@ -35,6 +37,8 @@ namespace DreamIsland.Audio
         [SerializeField] private AudioClip m_QuestComplete;
         [SerializeField] private AudioClip m_FishSplash;
         [SerializeField] private AudioClip m_CraftComplete;
+        [SerializeField] private AudioClip m_Footstep;
+        [SerializeField] private AudioClip m_NpcChime;
 
         public AudioClip BgmMorning => m_BgmMorning;
         public AudioClip AmbienceShore => m_AmbienceShore;
@@ -50,7 +54,9 @@ namespace DreamIsland.Audio
             AudioClip shopCoin,
             AudioClip questComplete,
             AudioClip fishSplash = null,
-            AudioClip craftComplete = null)
+            AudioClip craftComplete = null,
+            AudioClip footstep = null,
+            AudioClip npcChime = null)
         {
             m_BgmMorning = bgmMorning;
             m_AmbienceShore = ambienceShore;
@@ -63,6 +69,8 @@ namespace DreamIsland.Audio
             m_QuestComplete = questComplete;
             m_FishSplash = fishSplash != null ? fishSplash : harvest;
             m_CraftComplete = craftComplete != null ? craftComplete : questComplete;
+            m_Footstep = footstep != null ? footstep : toolSwing;
+            m_NpcChime = npcChime != null ? npcChime : uiClick;
         }
 
         public AudioClip ResolveCue(SoundCueId cueId)
@@ -78,6 +86,8 @@ namespace DreamIsland.Audio
                 SoundCueId.QuestComplete => m_QuestComplete,
                 SoundCueId.FishSplash => m_FishSplash != null ? m_FishSplash : m_Harvest,
                 SoundCueId.CraftComplete => m_CraftComplete != null ? m_CraftComplete : m_QuestComplete,
+                SoundCueId.Footstep => m_Footstep != null ? m_Footstep : m_ToolSwing,
+                SoundCueId.NpcChime => m_NpcChime != null ? m_NpcChime : m_UiClick,
                 _ => m_UiClick
             };
         }

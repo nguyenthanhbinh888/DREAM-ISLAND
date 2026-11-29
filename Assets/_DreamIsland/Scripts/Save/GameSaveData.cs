@@ -72,6 +72,18 @@ namespace DreamIsland.Save
     }
 
     /// <summary>
+    /// Serializable villager friendship & daily interaction entry without UnityEngine.Object references.
+    /// </summary>
+    [Serializable]
+    public struct NpcSaveData
+    {
+        public string npcId;
+        public int friendshipPoints;
+        public bool talkedToday;
+        public bool giftedToday;
+    }
+
+    /// <summary>
     /// Root JSON DTO for DREAM ISLAND local saves (schemaVersion = 1).
     /// </summary>
     [Serializable]
@@ -96,5 +108,11 @@ namespace DreamIsland.Save
         public List<string> unlockedAreaIds = new List<string>();
         public bool tutorialDismissed;
         public List<AnimalSaveData> animals = new List<AnimalSaveData>();
+        public int weatherType;
+        public int energy = 100;
+        public bool hasEnergy;
+        public List<NpcSaveData> npcs = new List<NpcSaveData>();
+        public List<string> readMailIds = new List<string>();
+        public List<string> claimedMailIds = new List<string>();
     }
 }

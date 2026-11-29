@@ -29,6 +29,7 @@ namespace DreamIsland.Player
         private GameStateService _gameStateService;
         private InventoryService _inventory;
         private ItemDatabase _itemDatabase;
+        private EnergyService _energyService;
         private float _lastToolUseTime = -10f;
         private bool _queuedPrimaryAction;
 
@@ -100,6 +101,11 @@ namespace DreamIsland.Player
             _gameStateService = gameStateService;
             _inventory = inventoryService;
             _itemDatabase = itemDatabase;
+        }
+
+        public void SetEnergyService(EnergyService energyService)
+        {
+            _energyService = energyService;
         }
 
         public bool TryUseEquippedTool()
@@ -176,6 +182,11 @@ namespace DreamIsland.Player
 
             ToolType activeTool = ResolveEquippedTool();
             ToolInteractionResult result = target.ApplyTool(activeTool, gameObject);
+            if (result.Succeeded)
+            {
+                // Soft non-punitive energy cost (DEC-002: never blocks tool actions at 0 energy)
+                _energyService?.ConsumeSoft(2);
+            }
             if (!string.IsNullOrEmpty(result.Message))
             {
                 ToolFeedback?.Invoke(result.Message, result.Succeeded);

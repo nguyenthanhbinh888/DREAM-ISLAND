@@ -23,3 +23,5 @@ MonoBehaviour:
   m_QuestComplete: {fileID: 8300000, guid: 025030a62653871499570e06129f71fc, type: 3}
   m_FishSplash: {fileID: 8300000, guid: 24f15db4bd38354498c19ff63fda37a2, type: 3}
   m_CraftComplete: {fileID: 8300000, guid: 25673eba38cef864fba997696bc3b314, type: 3}
+  m_Footstep: {fileID: 8300000, guid: e2f76f19fdbe5324095ad6db4e679408, type: 3}
+  m_NpcChime: {fileID: 8300000, guid: 8e17760cea3ac79488ce4fa9fa54d1a5, type: 3}

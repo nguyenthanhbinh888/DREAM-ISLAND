@@ -62,6 +62,11 @@ namespace DreamIsland.Editor
         public const string FurnWoodCratePath = "Assets/_DreamIsland/Art/Furniture/spr_furn_wood_crate.png";
         public const string FurnScarecrowPath = "Assets/_DreamIsland/Art/Furniture/spr_furn_scarecrow.png";
 
+        // Cozy Living Island Sprites
+        public const string NpcsCozySheetPath = "Assets/_DreamIsland/Art/Characters/spr_npcs_cozy_sheet.png";
+        public const string CozyUiIconsPath = "Assets/_DreamIsland/Art/UI/spr_ui_cozy_icons.png";
+        public const string HomeMailboxPath = "Assets/_DreamIsland/Art/Environment/spr_world_mailbox_home.png";
+
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
         public const string RegularFontAssetPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular SDF.asset";
@@ -310,6 +315,50 @@ namespace DreamIsland.Editor
             if (File.Exists(FurnStoneWellPath)) ConfigureSingleSprite(FurnStoneWellPath, new Vector2(0.5f, 0.35f), Vector4.zero);
             if (File.Exists(FurnWoodCratePath)) ConfigureSingleSprite(FurnWoodCratePath, new Vector2(0.5f, 0.40f), Vector4.zero);
             if (File.Exists(FurnScarecrowPath)) ConfigureSingleSprite(FurnScarecrowPath, new Vector2(0.5f, 0.20f), Vector4.zero);
+
+            ConfigureCozyLivingSprites();
+        }
+
+        private static void ConfigureCozyLivingSprites()
+        {
+            if (File.Exists(NpcsCozySheetPath))
+            {
+                // Row 0 top (unityY=32): Bác Ba; Row 1 bottom (unityY=0): Bé Mây
+                string[] npcPrefixes = { "npc_ba", "npc_may" };
+                var npcRects = new List<SpriteRect>(8);
+                for (int row = 0; row < npcPrefixes.Length; row++)
+                {
+                    int unityY = (1 - row) * 32;
+                    for (int frame = 0; frame < 4; frame++)
+                    {
+                        npcRects.Add(CreateSpriteRect(
+                            $"{npcPrefixes[row]}_{frame}",
+                            new Rect(frame * 32, unityY, 32, 32),
+                            new Vector2(0.5f, 0.125f)));
+                    }
+                }
+                ConfigureMultipleSpriteSheet(NpcsCozySheetPath, npcRects);
+            }
+
+            if (File.Exists(CozyUiIconsPath))
+            {
+                var cozyIcons = new (string name, int col)[]
+                {
+                    ("icon_weather_sun", 0),
+                    ("icon_weather_rain", 1),
+                    ("icon_social_heart", 2)
+                };
+                var iconRects = cozyIcons.Select(ic => CreateSpriteRect(
+                    ic.name,
+                    new Rect(ic.col * 32, 0, 32, 32),
+                    new Vector2(0.5f, 0.5f))).ToList();
+                ConfigureMultipleSpriteSheet(CozyUiIconsPath, iconRects);
+            }
+
+            if (File.Exists(HomeMailboxPath))
+            {
+                ConfigureSingleSprite(HomeMailboxPath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            }
         }
 
         private static void ConfigureProjectMetadata()

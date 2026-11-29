@@ -10,11 +10,14 @@ using DreamIsland.Inventory;
 using DreamIsland.Player;
 using DreamIsland.Quest;
 using DreamIsland.Save;
+using DreamIsland.Social;
 using DreamIsland.TimeSystem;
 using DreamIsland.UI;
 using DreamIsland.World;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 
 namespace DreamIsland.Core
@@ -81,10 +84,20 @@ namespace DreamIsland.Core
         [SerializeField] private FishingMiniGameUI m_FishingMiniGameUI;
         [SerializeField] private CraftingPanelUI m_CraftingPanelUI;
 
+        [Header("Cozy Living Island References")]
+        [SerializeField] private NpcDatabase m_NpcDatabase;
+        [SerializeField] private NpcDialoguePanelUI m_NpcDialoguePanelUI;
+        [SerializeField] private MailboxPanelUI m_MailboxPanelUI;
+        [SerializeField] private HudWeatherView m_HudWeatherView;
+        [SerializeField] private HudEnergyView m_HudEnergyView;
+        [SerializeField] private CozyMailboxInteractable m_HomeMailbox;
+        [SerializeField] private CozyAtmosphereController m_CozyAtmosphere;
+
         private ISaveRepository _saveRepositoryOverride;
         private ResourceNode[] _resourceNodes = System.Array.Empty<ResourceNode>();
         private FishingSpot[] _fishingSpots = System.Array.Empty<FishingSpot>();
         private AnimalController[] _animals = System.Array.Empty<AnimalController>();
+        private IslandNpcController[] _npcs = System.Array.Empty<IslandNpcController>();
         private int _progressionEventSeq;
 
         public GameStateService GameStateService { get; private set; }
@@ -101,6 +114,10 @@ namespace DreamIsland.Core
         public FishingService FishingService { get; private set; }
         public CraftingService CraftingService { get; private set; }
         public AnimalService AnimalService { get; private set; }
+        public WeatherService WeatherService { get; private set; }
+        public EnergyService EnergyService { get; private set; }
+        public NpcService NpcService { get; private set; }
+        public MailboxService MailboxService { get; private set; }
         public SaveService SaveService { get; private set; }
         public SettingsPanelUI SettingsPanelUI => m_SettingsPanelUI;
         public MapPanelUI MapPanelUI => m_MapPanelUI;
@@ -110,6 +127,12 @@ namespace DreamIsland.Core
         public WorldVfxController WorldVfxController => m_WorldVfxController;
         public FishingMiniGameUI FishingMiniGameUI => m_FishingMiniGameUI;
         public CraftingPanelUI CraftingPanelUI => m_CraftingPanelUI;
+        public NpcDialoguePanelUI NpcDialoguePanelUI => m_NpcDialoguePanelUI;
+        public MailboxPanelUI MailboxPanelUI => m_MailboxPanelUI;
+        public HudWeatherView HudWeatherView => m_HudWeatherView;
+        public HudEnergyView HudEnergyView => m_HudEnergyView;
+
+        public event System.Action<string, bool> SecondaryActionFeedback;
 
         private void Awake()
         {
@@ -165,6 +188,15 @@ namespace DreamIsland.Core
                 : new InMemoryAnimalCatalog();
             AnimalService = new AnimalService(animalCatalog, InventoryService);
 
+            WeatherService = new WeatherService();
+            EnergyService = new EnergyService();
+            INpcCatalog npcCatalog = m_NpcDatabase != null
+                ? (INpcCatalog)m_NpcDatabase
+                : new InMemoryNpcCatalog();
+            NpcService = new NpcService(npcCatalog, catalog, InventoryService);
+            MailboxService = new MailboxService(InventoryService);
+            GardenLampLightController.SetGlobalClock(GameClock);
+
             ISaveRepository repo = _saveRepositoryOverride ?? new JsonSaveRepository(SceneFlowController.DefaultSavePathOverride);
             SaveService = new SaveService(
                 repo,
@@ -180,6 +212,7 @@ namespace DreamIsland.Core
                 RestoreUnlockedAreaIds);
             SaveService.BindTutorialState(GetTutorialDismissedState, RestoreTutorialDismissedState);
             SaveService.BindAnimalService(AnimalService);
+            SaveService.BindCozyLivingServices(WeatherService, EnergyService, NpcService, MailboxService);
 
             WireDependencies();
         }
@@ -191,9 +224,12 @@ namespace DreamIsland.Core
             {
                 SaveService.LoadGame(out _);
                 m_DayNightLighting?.RefreshLighting();
+                m_CozyAtmosphere?.RefreshAtmosphereParticles();
                 m_PausePanelUI?.SetSaveService(SaveService);
                 m_MapPanelUI?.RefreshView();
             }
+
+            CheckAndDeliverMilestoneMail();
         }
 
         private void Update()
@@ -210,6 +246,8 @@ namespace DreamIsland.Core
             {
                 m_PlayerInput.PauseOrClosePressed -= HandlePauseOrClosePressed;
                 m_PlayerInput.PauseOrClosePressed += HandlePauseOrClosePressed;
+                m_PlayerInput.SecondaryActionPressed -= HandleSecondaryActionPressed;
+                m_PlayerInput.SecondaryActionPressed += HandleSecondaryActionPressed;
                 m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
                 m_PlayerInput.ToggleInventoryPressed += HandleToggleInventoryPressed;
                 m_PlayerInput.ToggleQuestPressed -= HandleToggleQuestPressed;
@@ -224,6 +262,7 @@ namespace DreamIsland.Core
             if (m_PlayerInput != null)
             {
                 m_PlayerInput.PauseOrClosePressed -= HandlePauseOrClosePressed;
+                m_PlayerInput.SecondaryActionPressed -= HandleSecondaryActionPressed;
                 m_PlayerInput.ToggleInventoryPressed -= HandleToggleInventoryPressed;
                 m_PlayerInput.ToggleQuestPressed -= HandleToggleQuestPressed;
                 m_PlayerInput.ToggleMapPressed -= HandleToggleMapPressed;
@@ -255,6 +294,7 @@ namespace DreamIsland.Core
                     RestoreUnlockedAreaIds);
                 SaveService.BindTutorialState(GetTutorialDismissedState, RestoreTutorialDismissedState);
                 SaveService.BindAnimalService(AnimalService);
+                SaveService.BindCozyLivingServices(WeatherService, EnergyService, NpcService, MailboxService);
                 WireUiServices();
             }
         }
@@ -373,6 +413,24 @@ namespace DreamIsland.Core
             m_CraftingPanelUI = craftingPanelUI;
         }
 
+        public void ConfigureCozyLivingReferences(
+            NpcDatabase npcDatabase,
+            NpcDialoguePanelUI npcDialoguePanelUI,
+            MailboxPanelUI mailboxPanelUI,
+            HudWeatherView hudWeatherView,
+            HudEnergyView hudEnergyView,
+            CozyMailboxInteractable homeMailbox,
+            CozyAtmosphereController cozyAtmosphere)
+        {
+            m_NpcDatabase = npcDatabase;
+            m_NpcDialoguePanelUI = npcDialoguePanelUI;
+            m_MailboxPanelUI = mailboxPanelUI;
+            m_HudWeatherView = hudWeatherView;
+            m_HudEnergyView = hudEnergyView;
+            m_HomeMailbox = homeMailbox;
+            m_CozyAtmosphere = cozyAtmosphere;
+        }
+
         private void WireDependencies()
         {
             if (m_AudioService == null)
@@ -387,9 +445,11 @@ namespace DreamIsland.Core
             m_PlayerMotor?.SetGameStateService(GameStateService);
             m_PlayerInteractor?.SetGameStateService(GameStateService);
             m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
+            m_PlayerToolController?.SetEnergyService(EnergyService);
             m_BedInteractable?.SetSleepCallback(PerformSleepAndAutoSave);
             m_ShopStand?.SetOpenShopCallback(OpenShopPanel);
             m_CraftingStation?.SetOpenCraftingCallback(OpenCraftingPanel);
+            m_HomeMailbox?.SetDependencies(MailboxService, OpenMailboxPanel);
             m_MeadowGate?.SetDependencies(EconomyService, InventoryService);
             m_PlacementController?.SetDependencies(PlacementService, GameStateService, InventoryService, m_ItemDatabase);
 
@@ -425,6 +485,23 @@ namespace DreamIsland.Core
                 }
             }
 
+            _npcs = FindObjectsByType<IslandNpcController>(FindObjectsInactive.Include);
+            for (int i = 0; i < _npcs.Length; i++)
+            {
+                if (_npcs[i] != null)
+                {
+                    _npcs[i].SetDependencies(NpcService, GameClock, GameStateService, OpenNpcDialogue);
+                }
+            }
+
+            m_CozyAtmosphere?.SetDependencies(
+                WeatherService,
+                GameClock,
+                GameStateService,
+                m_PlayerMotor,
+                m_AudioService,
+                m_DayNightLighting != null ? m_DayNightLighting.GetComponent<Light2D>() : null);
+
             m_WorldVfxController?.SetDependencies(
                 FarmingService,
                 PlacementService,
@@ -456,14 +533,19 @@ namespace DreamIsland.Core
             m_InventoryPanelUI?.SetDependencies(InventoryService, m_ItemDatabase, GameStateService);
             m_ToastFeedbackUI?.SetDependencies(m_PlayerToolController, SaveService, m_BedInteractable, m_ShopPanelUI, QuestService, m_PlacementController, m_MeadowGate);
             m_ToastFeedbackUI?.SetM6Sources(m_FishingMiniGameUI, m_CraftingPanelUI, _fishingSpots, _animals);
+            m_ToastFeedbackUI?.SetCozyLivingSources(m_NpcDialoguePanelUI, m_MailboxPanelUI, this);
             m_HudClockView?.SetDependencies(GameClock, GameStateService);
+            m_HudWeatherView?.SetDependencies(WeatherService, GameStateService);
             m_TileHighlightView?.SetDependencies(GameStateService, FarmingService);
             m_HudGoldView?.SetDependencies(EconomyService);
+            m_HudEnergyView?.SetDependencies(EnergyService, GameStateService);
             m_HudQuestHintView?.SetDependencies(QuestService, ToggleQuestJournal);
             m_ShopPanelUI?.SetDependencies(ShopService, EconomyService, InventoryService, m_ItemDatabase, GameStateService);
             m_QuestJournalUI?.SetDependencies(QuestService, m_QuestDatabase, m_ItemDatabase, GameStateService);
             m_FishingMiniGameUI?.SetDependencies(FishingService, GameStateService, GameClock, m_AudioService);
             m_CraftingPanelUI?.SetDependencies(CraftingService, m_CraftingDatabase, InventoryService, m_ItemDatabase, GameStateService, m_AudioService);
+            m_NpcDialoguePanelUI?.SetDependencies(NpcService, m_NpcDatabase, InventoryService, m_ItemDatabase, GameClock, WeatherService, GameStateService, UIPanelManager, m_AudioService);
+            m_MailboxPanelUI?.SetDependencies(MailboxService, m_ItemDatabase, GameStateService, UIPanelManager, m_AudioService);
             m_SettingsPanelUI?.SetDependencies(SettingsService.Shared, GameStateService, m_AudioService);
             m_MapPanelUI?.SetDependencies(
                 m_PlayerMotor != null ? m_PlayerMotor.transform : null,
@@ -550,6 +632,11 @@ namespace DreamIsland.Core
             {
                 AnimalService.AnimalCared += HandleAnimalCaredProgression;
             }
+
+            if (NpcService != null)
+            {
+                NpcService.FriendshipChanged += HandleNpcFriendshipMilestone;
+            }
         }
 
         private void UnbindProgressionEvents()
@@ -602,6 +689,7 @@ namespace DreamIsland.Core
             if (FishingService != null) FishingService.FishCaught -= HandleFishCaughtProgression;
             if (CraftingService != null) CraftingService.ItemCrafted -= HandleItemCraftedProgression;
             if (AnimalService != null) AnimalService.AnimalCared -= HandleAnimalCaredProgression;
+            if (NpcService != null) NpcService.FriendshipChanged -= HandleNpcFriendshipMilestone;
         }
 
         private void HandleResourceNodeDepleted(ResourceNode node)
@@ -659,6 +747,7 @@ namespace DreamIsland.Core
             if (string.IsNullOrWhiteSpace(areaId) || QuestService == null) return;
             QuestService.RecordEvent(QuestObjectiveType.UnlockArea, areaId, 1, $"unlock_{areaId}");
             m_AudioService?.PlaySfx(SoundCueId.QuestComplete);
+            CheckAndDeliverMilestoneMail();
         }
 
         private void HandleQuestClaimed(string _, string __)
@@ -740,9 +829,19 @@ namespace DreamIsland.Core
             }
 
             GameClock.SleepToNextDay();
+            WeatherType todayWeather = WeatherService != null
+                ? WeatherService.AdvanceDay(GameClock.CurrentDay)
+                : WeatherType.Sunny;
+            EnergyService?.RestoreFull();
+            NpcService?.AdvanceDay();
             FarmingService?.AdvanceDay();
+            if (todayWeather == WeatherType.Rainy && FarmingService != null)
+            {
+                FarmingService.WaterAllTilledPlots();
+            }
             AnimalService?.AdvanceDay();
             ShopService?.ResetDailyStock();
+            CheckAndDeliverMilestoneMail();
 
             if (_resourceNodes != null)
             {
@@ -756,7 +855,11 @@ namespace DreamIsland.Core
             }
 
             SaveService?.SaveGame(out _);
-            return $"Chào buổi sáng! Ngày {GameClock.CurrentDay} ({GameClock.DisplayHour:00}:{GameClock.DisplayMinute:00}) — Đã tự động lưu.";
+            m_CozyAtmosphere?.RefreshAtmosphereParticles();
+            string weatherNote = todayWeather == WeatherType.Rainy
+                ? " Trời mưa nhẹ — vườn cây đã tự thấm nước!"
+                : string.Empty;
+            return $"Chào buổi sáng! Ngày {GameClock.CurrentDay} ({GameClock.DisplayHour:00}:{GameClock.DisplayMinute:00}) — Đã tự động lưu.{weatherNote}";
         }
 
         private void GrantStarterKit()
@@ -842,6 +945,159 @@ namespace DreamIsland.Core
             m_FishingMiniGameUI.OpenForSpot(spot);
             UIPanelManager?.OpenExclusiveModal(m_FishingMiniGameUI);
             m_AudioService?.PlaySfx(SoundCueId.FishSplash);
+        }
+
+        private void OpenNpcDialogue(string npcId)
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused || m_NpcDialoguePanelUI == null)
+            {
+                return;
+            }
+
+            CloseModalPanelsExcept(m_NpcDialoguePanelUI);
+            m_NpcDialoguePanelUI.OpenForNpc(npcId);
+        }
+
+        private void OpenMailboxPanel()
+        {
+            if (GameStateService == null || GameStateService.CurrentState == GameState.Paused || m_MailboxPanelUI == null)
+            {
+                return;
+            }
+
+            CloseModalPanelsExcept(m_MailboxPanelUI);
+            m_MailboxPanelUI.OpenPanel();
+        }
+
+        private void HandleNpcFriendshipMilestone(string _, int __)
+        {
+            CheckAndDeliverMilestoneMail();
+        }
+
+        private void CheckAndDeliverMilestoneMail()
+        {
+            if (MailboxService == null) return;
+
+            if (GameClock != null && GameClock.CurrentDay >= 2)
+            {
+                MailboxService.Deliver(new IslandMailEntry(
+                    "mail_ba_day2",
+                    "Bác Ba — Tiệm Tạp Hóa",
+                    "Chúc mừng ngày mới trên đảo!",
+                    "Gửi bạn ít cỏ thức ăn chăm sóc Gà và Thỏ nhé. Nhớ kiểm tra thời tiết mỗi sáng — ngày mưa cây trồng sẽ tự được tưới đấy!",
+                    "res_animal_feed",
+                    3));
+            }
+
+            if (m_MeadowGate != null && m_MeadowGate.IsUnlocked)
+            {
+                MailboxService.Deliver(new IslandMailEntry(
+                    "mail_may_meadow",
+                    "Bé Mây",
+                    "Cây cầu Meadow Farm thật tuyệt!",
+                    "Hôm nay nhìn thấy cầu gỗ sang Meadow Farm đã sửa xong! Mây gửi bạn hạt giống Bí ngô để khu vườn thêm rực rỡ nha!",
+                    "seed_pumpkin",
+                    1));
+            }
+
+            if (NpcService != null)
+            {
+                List<NpcRuntimeState> npcs = NpcService.GetAllSnapshots();
+                for (int i = 0; i < npcs.Count; i++)
+                {
+                    if (npcs[i].FriendshipPoints >= 100)
+                    {
+                        MailboxService.Deliver(new IslandMailEntry(
+                            "mail_friend_gift",
+                            "Hội Dân Đảo Mơ",
+                            "Tình bạn nở hoa!",
+                            "Mọi người trên đảo rất quý sự thân thiện của bạn. Xin tặng bạn một bông Hướng dương mang lại niềm vui mỗi ngày!",
+                            "crop_sunflower",
+                            1));
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void HandleSecondaryActionPressed()
+        {
+            TryRestOrEatWithSecondaryAction();
+        }
+
+        public bool TryRestOrEatWithSecondaryAction()
+        {
+            if (GameStateService == null || !GameStateService.IsGameplayInputAllowed)
+            {
+                return false;
+            }
+
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            {
+                return false;
+            }
+
+            if (m_PlacementController != null && (m_PlacementController.IsPlacementActive || m_PlacementController.WasCancelledThisFrame))
+            {
+                return false;
+            }
+
+            if (InventoryService != null && m_ItemDatabase != null && EnergyService != null)
+            {
+                int slotIdx = InventoryService.SelectedHotbarIndex;
+                InventorySlotState slot = InventoryService.GetSlot(slotIdx);
+                if (!slot.IsEmpty &&
+                    m_ItemDatabase.TryGetDefinition(slot.ItemId, out ItemDefinition itemDef) &&
+                    itemDef.Category == ItemCategory.Food)
+                {
+                    if (EnergyService.CurrentEnergy >= EnergyService.MaxEnergy)
+                    {
+                        SecondaryActionFeedback?.Invoke("Năng lượng đã đầy (100/100)!", true);
+                        return false;
+                    }
+
+                    if (InventoryService.RemoveFromSlot(slotIdx, 1).Succeeded)
+                    {
+                        int restorePts = string.Equals(itemDef.ItemId, "food_veggie_salad", System.StringComparison.Ordinal) ? 50 : 35;
+                        int gained = EnergyService.Restore(restorePts);
+                        m_AudioService?.PlaySfx(SoundCueId.Harvest);
+                        m_WorldVfxController?.EmitBurst(GetPlayerPosition(), new Color(0.55f, 0.90f, 0.55f, 0.95f), 8);
+                        SecondaryActionFeedback?.Invoke($"Đã thưởng thức {itemDef.DisplayName} (+{gained} NL)!", true);
+                        return true;
+                    }
+                }
+            }
+
+            if (EnergyService != null)
+            {
+                Vector2 playerPos = GetPlayerPosition();
+                PlacedFurniture[] placed = FindObjectsByType<PlacedFurniture>(FindObjectsInactive.Exclude);
+                PlacedFurniture nearestSeat = null;
+                float bestSq = 1.85f * 1.85f;
+                for (int i = 0; i < placed.Length; i++)
+                {
+                    if (placed[i] == null || !placed[i].IsSeat) continue;
+                    float sq = ((Vector2)placed[i].transform.position - playerPos).sqrMagnitude;
+                    if (sq <= bestSq)
+                    {
+                        bestSq = sq;
+                        nearestSeat = placed[i];
+                    }
+                }
+
+                if (nearestSeat != null)
+                {
+                    int gained = EnergyService.Restore(15);
+                    m_AudioService?.PlaySfx(SoundCueId.NpcChime);
+                    string msg = gained > 0
+                        ? $"Nghỉ ngơi bên {nearestSeat.DisplayName} (+{gained} NL)."
+                        : $"Bạn đang thư giãn bên {nearestSeat.DisplayName}!";
+                    SecondaryActionFeedback?.Invoke(msg, true);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void ToggleQuestJournal()
@@ -985,6 +1241,18 @@ namespace DreamIsland.Core
                 return;
             }
 
+            if (m_NpcDialoguePanelUI != null && m_NpcDialoguePanelUI.IsOpen)
+            {
+                m_NpcDialoguePanelUI.Close();
+                return;
+            }
+
+            if (m_MailboxPanelUI != null && m_MailboxPanelUI.IsOpen)
+            {
+                m_MailboxPanelUI.Close();
+                return;
+            }
+
             if (m_PlacementController != null && m_PlacementController.CancelActivePlacement(notifyFeedback: true))
             {
                 return;
@@ -1029,6 +1297,16 @@ namespace DreamIsland.Core
             if (m_FishingMiniGameUI != null && m_FishingMiniGameUI != keepPanel && m_FishingMiniGameUI.IsOpen)
             {
                 m_FishingMiniGameUI.Close();
+            }
+
+            if (m_NpcDialoguePanelUI != null && m_NpcDialoguePanelUI != keepPanel && m_NpcDialoguePanelUI.IsOpen)
+            {
+                m_NpcDialoguePanelUI.Close();
+            }
+
+            if (m_MailboxPanelUI != null && m_MailboxPanelUI != keepPanel && m_MailboxPanelUI.IsOpen)
+            {
+                m_MailboxPanelUI.Close();
             }
         }
     }

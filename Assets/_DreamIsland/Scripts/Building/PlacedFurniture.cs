@@ -22,6 +22,8 @@ namespace DreamIsland.Building
         public string DisplayName { get; private set; } = "Đồ trang trí";
         public Vector2Int OriginCell { get; private set; }
         public int RotationSteps { get; private set; }
+        public bool IsSeat => string.Equals(m_FurnitureId, "furn_chair", StringComparison.Ordinal) ||
+                              string.Equals(m_FurnitureId, "furn_stone_bench", StringComparison.Ordinal);
 
         public string InteractionId => string.IsNullOrEmpty(InstanceId) ? m_FurnitureId : InstanceId;
         public string PromptText => $"Thu hồi {DisplayName} [E]";

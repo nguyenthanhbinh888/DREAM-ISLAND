@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2125550911e4b1c4d85fbcf082aba300, type: 3}
+  m_Name: Npc_May
+  m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.Social.NpcDefinition
+  m_NpcId: npc_may
+  m_DisplayName: "B\xE9 M\xE2y"
+  m_RoleTitle: "Ng\u01B0\u1EDDi Y\xEAu Hoa & B\u1EDD Bi\u1EC3n"
+  m_FavoriteItemIds:
+  - crop_sunflower
+  - crop_strawberry
+  - food_veggie_salad
+  m_MorningLine: "Ch\xE0o ng\xE0y m\u1EDBi nha! Gi\xF3 bi\u1EC3n s\xE1ng nay m\xE1t r\u01B0\u1EE3i lu\xF4n, c\xE1 c\u0169ng b\u01A1i g\u1EA7n c\u1EA7u t\xE0u l\u1EAFm \u0111\u1EA5y!"
+  m_AfternoonLine: "Hoa tr\xEAn \u0111\u1EA3o n\u1EDF r\u1ED9 d\u01B0\u1EDBi n\u1EAFng \u0111\u1EB9p ch\u01B0a k\xECa! B\u1EA1n tr\u1ED3ng th\u1EED H\u01B0\u1EDBng d\u01B0\u01A1ng ch\u01B0a?"
+  m_EveningLine: "Ho\xE0ng h\xF4n nhu\u1ED9m t\xEDm c\u1EA3 Home Cove r\u1ED3i, t\u1ED1i nay ch\u1EAFc s\u1EBD c\xF3 \u0111om \u0111\xF3m bay quanh b\xE3i c\u1ECF \u0111\u1EA5y!"
+  m_RainyLine: "Nghe ti\u1EBFng m\u01B0a r\u01A1i l\xE1ch t\xE1ch vui tai gh\xEA! C\xE2y c\u1ED1i h\xF4m nay u\u1ED1ng n\u01B0\u1EDBc no n\xEA r\u1ED3i."
+  m_GiftLikeLine: "Oa!! B\xF4ng hoa v\u1EDBi m\xF3n n\xE0y m\xECnh m\xEA nh\u1EA5t lu\xF4n \xE1! C\u1EA3m \u01A1n b\u1EA1n nhi\u1EC1u nha!"
+  m_GiftThanksLine: "Xinh qu\xE1 \u0111i, c\u1EA3m \u01A1n b\u1EA1n \u0111\xE3 t\u1EB7ng qu\xE0 cho M\xE2y h\xF4m nay nh\xE9!"
+  m_MoveSpeed: 0.88
+  m_Frames:
+  - {fileID: 1995419590, guid: a405f82d6a5c61d4e8f1eff57a85a3d7, type: 3}
+  - {fileID: -1951248599, guid: a405f82d6a5c61d4e8f1eff57a85a3d7, type: 3}
+  - {fileID: -1912762367, guid: a405f82d6a5c61d4e8f1eff57a85a3d7, type: 3}
+  - {fileID: 411691786, guid: a405f82d6a5c61d4e8f1eff57a85a3d7, type: 3}

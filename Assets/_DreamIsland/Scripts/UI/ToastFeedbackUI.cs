@@ -1,5 +1,6 @@
 using DreamIsland.Animals;
 using DreamIsland.Building;
+using DreamIsland.Core;
 using DreamIsland.Fishing;
 using DreamIsland.Player;
 using DreamIsland.Quest;
@@ -35,6 +36,9 @@ namespace DreamIsland.UI
         private CraftingPanelUI _craftingPanelUI;
         private FishingSpot[] _fishingSpots = System.Array.Empty<FishingSpot>();
         private AnimalController[] _animals = System.Array.Empty<AnimalController>();
+        private NpcDialoguePanelUI _npcDialoguePanel;
+        private MailboxPanelUI _mailboxPanel;
+        private GameBootstrapper _secondaryActionSource;
         private float _hideAtUnscaledTime = -1f;
 
         public bool IsVisible => m_ToastRoot != null && m_ToastRoot.activeSelf;
@@ -86,6 +90,18 @@ namespace DreamIsland.UI
             _craftingPanelUI = craftingPanelUI;
             _fishingSpots = fishingSpots ?? System.Array.Empty<FishingSpot>();
             _animals = animals ?? System.Array.Empty<AnimalController>();
+            BindEvents();
+        }
+
+        public void SetCozyLivingSources(
+            NpcDialoguePanelUI npcDialoguePanel,
+            MailboxPanelUI mailboxPanel,
+            GameBootstrapper secondaryActionSource)
+        {
+            UnbindEvents();
+            _npcDialoguePanel = npcDialoguePanel;
+            _mailboxPanel = mailboxPanel;
+            _secondaryActionSource = secondaryActionSource;
             BindEvents();
         }
 
@@ -224,6 +240,24 @@ namespace DreamIsland.UI
                     _animals[i].AnimalFeedback += OnFeedback;
                 }
             }
+
+            if (_npcDialoguePanel != null)
+            {
+                _npcDialoguePanel.DialogueFeedback -= OnFeedback;
+                _npcDialoguePanel.DialogueFeedback += OnFeedback;
+            }
+
+            if (_mailboxPanel != null)
+            {
+                _mailboxPanel.MailboxFeedback -= OnFeedback;
+                _mailboxPanel.MailboxFeedback += OnFeedback;
+            }
+
+            if (_secondaryActionSource != null)
+            {
+                _secondaryActionSource.SecondaryActionFeedback -= OnFeedback;
+                _secondaryActionSource.SecondaryActionFeedback += OnFeedback;
+            }
         }
 
         private void UnbindEvents()
@@ -290,6 +324,10 @@ namespace DreamIsland.UI
                     _animals[i].AnimalFeedback -= OnFeedback;
                 }
             }
+
+            if (_npcDialoguePanel != null) _npcDialoguePanel.DialogueFeedback -= OnFeedback;
+            if (_mailboxPanel != null) _mailboxPanel.MailboxFeedback -= OnFeedback;
+            if (_secondaryActionSource != null) _secondaryActionSource.SecondaryActionFeedback -= OnFeedback;
         }
 
         private void OnQuestNotification(string _, string message)

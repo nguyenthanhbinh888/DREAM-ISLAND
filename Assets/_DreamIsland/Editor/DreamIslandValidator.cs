@@ -13,6 +13,7 @@ using DreamIsland.Interaction;
 using DreamIsland.Inventory;
 using DreamIsland.Player;
 using DreamIsland.Quest;
+using DreamIsland.Social;
 using DreamIsland.TimeSystem;
 using DreamIsland.UI;
 using DreamIsland.World;
@@ -204,6 +205,7 @@ namespace DreamIsland.Editor
             ValidateM5Systems(scene, bootstrapper, errors);
             ValidateM7Systems(scene, bootstrapper, errors);
             ValidateM6Systems(scene, bootstrapper, errors);
+            ValidateCozyLivingSystems(scene, bootstrapper, errors);
 
             if (playerMotor != null && playerMotor.GetComponent<Rigidbody2D>() == null)
             {
@@ -890,6 +892,70 @@ namespace DreamIsland.Editor
                     if (prop == null || prop.objectReferenceValue == null)
                     {
                         errors.Add($"GameBootstrapper is missing M6 reference '{propName}'.");
+                    }
+                }
+            }
+        }
+
+        private static void ValidateCozyLivingSystems(Scene scene, GameBootstrapper bootstrapper, List<string> errors)
+        {
+            var npcDb = AssetDatabase.LoadAssetAtPath<NpcDatabase>(CozyLivingBuilder.NpcDatabasePath);
+            if (npcDb == null || npcDb.Npcs.Count < 2)
+            {
+                errors.Add("NpcDatabase missing or < 2 villagers.");
+            }
+            else
+            {
+                errors.AddRange(npcDb.Validate());
+            }
+
+            GameObject lampPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CozyLivingBuilder.GardenLampPrefabPath);
+            if (lampPrefab == null)
+            {
+                errors.Add($"Missing GardenLamp prefab at {CozyLivingBuilder.GardenLampPrefabPath}");
+            }
+            else
+            {
+                if (lampPrefab.GetComponent<GardenLampLightController>() == null ||
+                    lampPrefab.GetComponentInChildren<UnityEngine.Rendering.Universal.Light2D>(true) == null)
+                {
+                    errors.Add("GardenLamp prefab is missing GardenLampLightController or Light2D.");
+                }
+            }
+
+            IslandNpcController[] npcs = UnityEngine.Object.FindObjectsByType<IslandNpcController>(FindObjectsInactive.Include);
+            if (npcs.Length < 2)
+            {
+                errors.Add($"Expected at least 2 IslandNpcController villagers in {scene.path}, found {npcs.Length}.");
+            }
+
+            ValidateSceneComponent<CozyMailboxInteractable>(scene, errors);
+            ValidateSceneComponent<NpcDialoguePanelUI>(scene, errors);
+            ValidateSceneComponent<MailboxPanelUI>(scene, errors);
+            ValidateSceneComponent<HudWeatherView>(scene, errors);
+            ValidateSceneComponent<HudEnergyView>(scene, errors);
+            ValidateSceneComponent<CozyAtmosphereController>(scene, errors);
+
+            if (bootstrapper != null)
+            {
+                var serBoot = new SerializedObject(bootstrapper);
+                string[] bootProps =
+                {
+                    "m_NpcDatabase",
+                    "m_NpcDialoguePanelUI",
+                    "m_MailboxPanelUI",
+                    "m_HudWeatherView",
+                    "m_HudEnergyView",
+                    "m_HomeMailbox",
+                    "m_CozyAtmosphere"
+                };
+
+                foreach (string propName in bootProps)
+                {
+                    SerializedProperty prop = serBoot.FindProperty(propName);
+                    if (prop == null || prop.objectReferenceValue == null)
+                    {
+                        errors.Add($"GameBootstrapper is missing Cozy Living reference '{propName}'.");
                     }
                 }
             }

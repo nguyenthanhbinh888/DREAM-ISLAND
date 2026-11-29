@@ -30,6 +30,7 @@ namespace DreamIsland.Building
 
         private bool _cancelledCurrentSelection;
         private bool _queuedConfirmAction;
+        private int _lastCancelFrame = -1;
         private int _rotationSteps;
         private bool _useMouseCursorAim;
         private Vector2 _lastMouseScreenPos;
@@ -37,6 +38,7 @@ namespace DreamIsland.Building
         public PlacementService PlacementService => _placementService;
         public FurnitureDatabase FurnitureDatabase => m_FurnitureDatabase;
         public bool IsPlacementActive => ResolveActiveFurnitureDefinition(out _, out _);
+        public bool WasCancelledThisFrame => _lastCancelFrame == Time.frameCount;
         public int CurrentRotationSteps => _rotationSteps;
         public int SpawnedCount => _spawnedInstances.Count;
 
@@ -130,6 +132,7 @@ namespace DreamIsland.Building
 
             _cancelledCurrentSelection = true;
             _queuedConfirmAction = false;
+            _lastCancelFrame = Time.frameCount;
             m_GhostView?.Hide();
             if (notifyFeedback)
             {

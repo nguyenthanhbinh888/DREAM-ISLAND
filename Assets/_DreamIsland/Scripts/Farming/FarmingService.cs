@@ -170,6 +170,27 @@ namespace DreamIsland.Farming
             AllPlotsChanged?.Invoke();
         }
 
+        public int WaterAllTilledPlots()
+        {
+            int count = 0;
+            foreach (CropPlotState plot in _plots.Values)
+            {
+                if ((plot.Stage == PlotStage.Tilled || plot.Stage == PlotStage.Planted || plot.Stage == PlotStage.Growing) &&
+                    !plot.IsWateredToday)
+                {
+                    plot.IsWateredToday = true;
+                    count++;
+                }
+            }
+
+            if (count > 0)
+            {
+                AllPlotsChanged?.Invoke();
+            }
+
+            return count;
+        }
+
         public PlotActionResult TryHarvest(Vector2Int cell)
         {
             if (!_plots.TryGetValue(cell, out CropPlotState plot))

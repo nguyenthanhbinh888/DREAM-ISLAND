@@ -46,6 +46,8 @@ namespace DreamIsland.Editor
         private const string SfxQuestCompletePath = "Assets/_DreamIsland/Audio/SFX/sfx_quest_complete.wav";
         private const string SfxFishSplashPath = "Assets/_DreamIsland/Audio/SFX/sfx_fish_splash.wav";
         private const string SfxCraftCompletePath = "Assets/_DreamIsland/Audio/SFX/sfx_craft_complete.wav";
+        private const string SfxFootstepPath = "Assets/_DreamIsland/Audio/SFX/sfx_footstep.wav";
+        private const string SfxNpcChimePath = "Assets/_DreamIsland/Audio/SFX/sfx_npc_chime.wav";
 
         [MenuItem("Tools/DreamIsland/Build/Build M7 MainMenu, UI, Audio & Polish")]
         public static void BuildAllMenu()
@@ -120,6 +122,8 @@ namespace DreamIsland.Editor
             var questComplete = LoadAudioClipRequired(SfxQuestCompletePath);
             var fishSplash = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxFishSplashPath);
             var craftComplete = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxCraftCompletePath);
+            var footstep = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxFootstepPath);
+            var npcChime = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxNpcChimePath);
 
             AudioCatalogDefinition catalog = AssetDatabase.LoadAssetAtPath<AudioCatalogDefinition>(AudioCatalogPath);
             if (catalog == null)
@@ -128,7 +132,20 @@ namespace DreamIsland.Editor
                 AssetDatabase.CreateAsset(catalog, AudioCatalogPath);
             }
 
-            catalog.Configure(bgm, amb, uiClick, toolSwing, farmTill, farmWater, harvest, shopCoin, questComplete, fishSplash, craftComplete);
+            catalog.Configure(
+                bgm,
+                amb,
+                uiClick,
+                toolSwing,
+                farmTill,
+                farmWater,
+                harvest,
+                shopCoin,
+                questComplete,
+                fishSplash,
+                craftComplete,
+                footstep,
+                npcChime);
             EditorUtility.SetDirty(catalog);
             return catalog;
         }

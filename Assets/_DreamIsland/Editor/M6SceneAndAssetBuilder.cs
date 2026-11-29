@@ -631,6 +631,8 @@ namespace DreamIsland.Editor
             contentRect.anchorMin = new Vector2(0f, 1f);
             contentRect.anchorMax = new Vector2(1f, 1f);
             contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.anchoredPosition = Vector2.zero;
+            contentRect.sizeDelta = Vector2.zero;
 
             var vlg = contentGo.GetComponent<VerticalLayoutGroup>();
             vlg.spacing = 6f;
@@ -768,6 +770,8 @@ namespace DreamIsland.Editor
             contentRect.anchorMin = new Vector2(0f, 1f);
             contentRect.anchorMax = new Vector2(1f, 1f);
             contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.anchoredPosition = Vector2.zero;
+            contentRect.sizeDelta = Vector2.zero;
 
             var vlg = contentGo.GetComponent<VerticalLayoutGroup>();
             vlg.spacing = 6f;
@@ -776,11 +780,15 @@ namespace DreamIsland.Editor
             vlg.childForceExpandWidth = true;
             vlg.childControlHeight = false;
             vlg.childForceExpandHeight = false;
-            contentGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var fitter = contentGo.GetComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             var scroll = scrollGo.GetComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 28f;
             scroll.viewport = scrollRectTf;
             scroll.content = contentRect;
 
