@@ -36,6 +36,7 @@ namespace DreamIsland.Player
         public ToolType EquippedTool => ResolveEquippedTool();
 
         public event Action<string, bool> ToolFeedback;
+        public event Action<ToolType, bool> ToolSwingTriggered;
 
         private void Awake()
         {
@@ -182,6 +183,7 @@ namespace DreamIsland.Player
 
             ToolType activeTool = ResolveEquippedTool();
             ToolInteractionResult result = target.ApplyTool(activeTool, gameObject);
+            ToolSwingTriggered?.Invoke(activeTool, result.Succeeded);
             if (result.Succeeded)
             {
                 // Soft non-punitive energy cost (DEC-002: never blocks tool actions at 0 energy)

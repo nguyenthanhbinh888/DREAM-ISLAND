@@ -209,6 +209,26 @@ namespace DreamIsland.Tests.PlayMode
             Assert.IsTrue(lamp.IsLit, "Garden lamp Point Light2D should turn on warmly at 19:30.");
         }
 
+        [UnityTest]
+        public IEnumerator MeadowFarm_ExpandedPlotsAnimalsNodes_AndPlayerActionVisuals_WorkCleanly()
+        {
+            FarmingService farming = _bootstrapper.FarmingService;
+            Assert.IsNotNull(farming);
+            Assert.IsTrue(farming.IsArableCell(new Vector2Int(18, -1)), "Meadow Farm expanded plot (18,-1) should be arable.");
+            Assert.IsTrue(farming.TryTill(new Vector2Int(18, -1)).Succeeded);
+
+            Assert.IsNotNull(GameObject.Find("TreeNode_Meadow_01"), "Meadow Farm tree node missing.");
+            Assert.IsNotNull(GameObject.Find("RockNode_Meadow_01"), "Meadow Farm rock node missing.");
+            Assert.IsNotNull(GameObject.Find("chicken_meadow_1"), "Meadow Farm chicken missing.");
+            Assert.IsNotNull(GameObject.Find("Signpost_Meadow"), "Meadow Farm signpost missing.");
+
+            PlayerActionVisualController visuals = _motor.GetComponent<PlayerActionVisualController>();
+            Assert.IsNotNull(visuals, "Player.prefab should include PlayerActionVisualController.");
+            visuals.TriggerToolSwing(ToolType.Axe);
+            yield return null;
+            Assert.IsTrue(visuals.IsSwingingTool, "Tool swing visual coroutine should activate cleanly.");
+        }
+
         private int FindHotbarSlot(string itemId)
         {
             for (int i = 0; i < _bootstrapper.InventoryService.HotbarSize; i++)

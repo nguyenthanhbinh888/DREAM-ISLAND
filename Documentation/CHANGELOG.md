@@ -136,3 +136,25 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - `CozyLivingBuilder` + `DreamIslandValidator`: Pass (`0` errors).
 - EditMode Tests: `48/48` Passed (`M1–M7 + M6 + CozyLiving`).
 - PlayMode Tests: `30/30` Passed (`M1–M7 + M6 + CozyLiving`).
+
+---
+
+## [1.0.0-m8-m9-expansion] - 2026-11-29 — M8 Save Hardening, Meadow Farm Expansion, Action Polish & M9 Release Build
+### Added
+- **M8 Save/Load Hardening & Schema Migration:**
+  - `SaveMigrator.cs`: nâng cấp/chuẩn hóa dữ liệu cũ (`schemaVersion = 0` và `UpgradeV1ToV2`), lọc item ID không hợp lệ, kiểm tra biên giá trị.
+  - `JsonSaveRepository.cs`: tự động fallback sang file `.bak` khi file lưu chính bị hỏng hoặc thiếu, đồng thời `MainMenuUI` chặn vào màn hình lỗi và hiển thị rõ lý do khi cả bản chính lẫn `.bak` đều hỏng.
+  - `M8DomainTests.cs` (`3` EditMode tests) & `M8IntegrationTests.cs` (`1` PlayMode cross-session Continue + `.bak` test).
+- **Mở rộng đảo Meadow Farm & Polish gameplay:**
+  - Thêm `6` ô đất trồng mở rộng (`FarmPlot_Meadow_17_-2..19_-1`, tổng `15` ô), `TreeNode_Meadow_01`, `RockNode_Meadow_01`, gà `chicken_meadow_1` và biển `MeadowInfoSign` (`Signpost_Meadow`) bên Meadow Farm.
+  - `PlayerActionVisualController.cs`: hiển thị vung sprite công cụ theo hướng mặt nhân vật khi sử dụng Rìu/Cuốc/Bình tưới/Cần câu + biểu tượng trái tim khi nghỉ bên ghế/băng đá.
+  - Cập nhật `MapPanel` (`MapWindow` + chú giải 2 đảo) & văn bản `TutorialController` (5 bước).
+- **M9 Build Pipeline & Release Docs:**
+  - `BuildPipelineTool.cs` (`Tools/DreamIsland/Build/Build Windows x64 Release (M9)`), build độc lập `Builds/Windows/DREAM ISLAND.exe` (`107.2 MB`, `0` errors).
+  - Bổ sung `Documentation/RELEASE_NOTES.md`, `Documentation/QA_REPORT.md`, `Documentation/ACCEPTANCE_REPORT.md`.
+
+### Verified
+- `DreamIslandValidator`: Pass (`0` errors).
+- EditMode Tests: `51/51` Passed (`M1–M8 + M6 + CozyLiving`).
+- PlayMode Tests: `32/32` Passed (`M1–M8 + M6 + CozyLiving`).
+- `Builds/Windows/DREAM ISLAND.exe`: Biên dịch thành công (`errors = 0`, `warnings = 2`) và khởi chạy kiểm chứng ngoài Editor (`ALIVE_AT_4S=True`, `ALIVE_AT_5S=True`).

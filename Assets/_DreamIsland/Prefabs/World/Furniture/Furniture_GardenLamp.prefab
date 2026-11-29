@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 570356908654738072}
   - component: {fileID: 4271766829554837181}
   - component: {fileID: 2545138619465503262}
-  - component: {fileID: 1339922595520539936}
+  - component: {fileID: 6928611882975083974}
   m_Layer: 8
   m_Name: Furniture_GardenLamp
   m_TagString: Untagged
@@ -34,7 +34,7 @@ Transform:
   m_Children:
   - {fileID: 410516732323421697}
   - {fileID: 5517237419097626514}
-  - {fileID: 4148789343815267218}
+  - {fileID: 2999487923082191648}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!61 &4271766829554837181
@@ -99,7 +99,7 @@ MonoBehaviour:
   m_SpriteRenderer: {fileID: 2360579416809450990}
   m_SolidCollider: {fileID: 5355321464980700321}
   m_InteractTrigger: {fileID: 4271766829554837181}
---- !u!114 &1339922595520539936
+--- !u!114 &6928611882975083974
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -111,7 +111,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c97ec12fe8e4a1343a3a1841922040b6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DreamIsland.Runtime::DreamIsland.World.GardenLampLightController
-  m_PointLight: {fileID: 812939339186352770}
+  m_PointLight: {fileID: 2962894363694549560}
   m_TurnOnHour: 17.5
   m_MaxIntensity: 1.2
 --- !u!1 &866120236810797239
@@ -284,7 +284,7 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.84000003, y: 0.82}
   m_EdgeRadius: 0
---- !u!1 &3178753046834268182
+--- !u!1 &7039536101134154456
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -292,8 +292,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4148789343815267218}
-  - component: {fileID: 812939339186352770}
+  - component: {fileID: 2999487923082191648}
+  - component: {fileID: 2962894363694549560}
   m_Layer: 0
   m_Name: LampPointLight
   m_TagString: Untagged
@@ -301,13 +301,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4148789343815267218
+--- !u!4 &2999487923082191648
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3178753046834268182}
+  m_GameObject: {fileID: 7039536101134154456}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.35, z: 0}
@@ -316,13 +316,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 570356908654738072}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &812939339186352770
+--- !u!114 &2962894363694549560
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3178753046834268182}
+  m_GameObject: {fileID: 7039536101134154456}
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
@@ -334,7 +334,7 @@ MonoBehaviour:
   m_Light2DProvider:
     rid: -2
   m_SelectionSources:
-    rid: 6083470959680684236
+    rid: 6083470959680684245
   m_FalloffIntensity: 0.55
   m_Color: {r: 1, g: 0.86, b: 0.54, a: 1}
   m_Intensity: 0
@@ -380,7 +380,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 6083470959680684236
+    - rid: 6083470959680684245
       type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_SelectedHashCode: 3

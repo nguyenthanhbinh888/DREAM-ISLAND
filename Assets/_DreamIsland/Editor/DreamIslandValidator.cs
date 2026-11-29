@@ -935,6 +935,13 @@ namespace DreamIsland.Editor
             ValidateSceneComponent<HudWeatherView>(scene, errors);
             ValidateSceneComponent<HudEnergyView>(scene, errors);
             ValidateSceneComponent<CozyAtmosphereController>(scene, errors);
+            ValidateSceneComponent<PlayerActionVisualController>(scene, errors);
+
+            FarmPlot[] totalPlots = UnityEngine.Object.FindObjectsByType<FarmPlot>(FindObjectsInactive.Include);
+            if (totalPlots.Length < 15)
+            {
+                errors.Add($"Expected at least 15 FarmPlot cells across Home Cove & Meadow Farm, found {totalPlots.Length}.");
+            }
 
             if (bootstrapper != null)
             {

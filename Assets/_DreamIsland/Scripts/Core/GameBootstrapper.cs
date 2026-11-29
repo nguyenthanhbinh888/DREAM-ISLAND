@@ -446,6 +446,8 @@ namespace DreamIsland.Core
             m_PlayerInteractor?.SetGameStateService(GameStateService);
             m_PlayerToolController?.SetDependencies(GameStateService, InventoryService, m_ItemDatabase);
             m_PlayerToolController?.SetEnergyService(EnergyService);
+            PlayerActionVisualController actionVisuals = m_PlayerMotor != null ? m_PlayerMotor.GetComponent<PlayerActionVisualController>() : null;
+            actionVisuals?.SetDependencies(m_PlayerMotor, m_PlayerToolController, m_ItemDatabase, InventoryService);
             m_BedInteractable?.SetSleepCallback(PerformSleepAndAutoSave);
             m_ShopStand?.SetOpenShopCallback(OpenShopPanel);
             m_CraftingStation?.SetOpenCraftingCallback(OpenCraftingPanel);
@@ -1088,6 +1090,10 @@ namespace DreamIsland.Core
                 if (nearestSeat != null)
                 {
                     int gained = EnergyService.Restore(15);
+                    if (m_PlayerMotor != null)
+                    {
+                        m_PlayerMotor.GetComponent<PlayerActionVisualController>()?.EnterRestPose(nearestSeat.transform.position);
+                    }
                     m_AudioService?.PlaySfx(SoundCueId.NpcChime);
                     string msg = gained > 0
                         ? $"Nghỉ ngơi bên {nearestSeat.DisplayName} (+{gained} NL)."

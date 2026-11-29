@@ -426,14 +426,14 @@ namespace DreamIsland.Editor
             overlayImg.color = new Color(0.08f, 0.06f, 0.05f, 0.62f);
             overlayImg.raycastTarget = true;
 
-            GameObject win = M1SceneAndPrefabBuilder.CreatePanelVisual(overlay.transform, "MapWindow", Vector2.zero, new Vector2(680f, 440f), false);
+            GameObject win = M1SceneAndPrefabBuilder.CreatePanelVisual(overlay.transform, "MapWindow", Vector2.zero, new Vector2(690f, 492f), false);
             var winRect = win.GetComponent<RectTransform>();
             winRect.anchorMin = new Vector2(0.5f, 0.5f);
             winRect.anchorMax = new Vector2(0.5f, 0.5f);
             winRect.pivot = new Vector2(0.5f, 0.5f);
 
             TMP_Text title = M1SceneAndPrefabBuilder.CreateTmpText(
-                win.transform, "TitleLabel", "BẢN ĐỒ ĐẢO [M]", 26, FontStyles.Bold, new Vector2(24f, 376f), new Vector2(-120f, -14f));
+                win.transform, "TitleLabel", "BẢN ĐỒ ĐẢO [M]", 26, FontStyles.Bold, new Vector2(24f, 428f), new Vector2(-120f, -14f));
             title.alignment = TextAlignmentOptions.Left;
 
             Button closeBtn = M1SceneAndPrefabBuilder.CreateButton(
@@ -445,8 +445,8 @@ namespace DreamIsland.Editor
             surfaceRect.anchorMin = new Vector2(0.5f, 0.5f);
             surfaceRect.anchorMax = new Vector2(0.5f, 0.5f);
             surfaceRect.pivot = new Vector2(0.5f, 0.5f);
-            surfaceRect.anchoredPosition = new Vector2(0f, 10f);
-            surfaceRect.sizeDelta = new Vector2(600f, 240f);
+            surfaceRect.anchoredPosition = new Vector2(0f, 24f);
+            surfaceRect.sizeDelta = new Vector2(610f, 246f);
             surfaceGo.GetComponent<Image>().color = new Color(0.52f, 0.78f, 0.89f, 1f);
 
             // Home Cove Zone (west half)
@@ -496,8 +496,18 @@ namespace DreamIsland.Editor
             pinGo.GetComponent<Image>().color = new Color(0.92f, 0.30f, 0.28f, 1f);
 
             TMP_Text coordsLabel = M1SceneAndPrefabBuilder.CreateTmpText(
-                win.transform, "CoordsLabel", "Vị trí hiện tại: Home Cove (0.0, -1.0)", 18, FontStyles.Bold, new Vector2(24f, 18f), new Vector2(-24f, -372f));
+                win.transform, "CoordsLabel", "Vị trí hiện tại: Home Cove (0.0, -1.0)", 18, FontStyles.Bold, new Vector2(24f, 66f), new Vector2(-24f, -380f));
             coordsLabel.alignment = TextAlignmentOptions.Center;
+
+            TMP_Text legendLabel = M1SceneAndPrefabBuilder.CreateTmpText(
+                win.transform,
+                "LegendLabel",
+                "• Home Cove: Nhà & Hòm thư (Bắc), Quầy hàng & Bác Ba (Tây Bắc), Xưởng chế tạo (Tây), Vườn (3x3), Cầu tàu & Bé Mây (Nam)\n• Meadow Farm (qua cầu Đông): 6 ô vườn mở rộng, Cây gỗ/Đá, Gà & Thỏ, Bến câu bờ Nam",
+                14,
+                FontStyles.Normal,
+                new Vector2(24f, 14f),
+                new Vector2(-24f, -424f));
+            legendLabel.alignment = TextAlignmentOptions.Center;
 
             var mapUi = root.AddComponent<MapPanelUI>();
             mapUi.Configure(overlay, surfaceRect, pinRect, meadowImg, homeLabel, meadowLabel, coordsLabel, closeBtn);

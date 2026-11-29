@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DreamIsland.Animals;
 using DreamIsland.Building;
 using DreamIsland.Core;
+using DreamIsland.Farming;
+using DreamIsland.Interaction;
+using DreamIsland.Player;
 using DreamIsland.Social;
 using DreamIsland.UI;
 using DreamIsland.World;
@@ -58,6 +62,7 @@ namespace DreamIsland.Editor
 
             NpcDatabase npcDb = BuildNpcDatabase();
             UpgradeGardenLampPrefab();
+            UpgradePlayerPrefabWithActionVisuals();
 
             GameObject homeMailboxPrefab = BuildHomeMailboxPrefab();
             GameObject npcBaPrefab = BuildNpcPrefab(NpcBaPrefabPath, "Npc_BacBa", npcDb.Npcs[0], new Vector2(-3.6f, 0.55f), new Vector2(0.45f, 0.30f));
@@ -191,7 +196,7 @@ namespace DreamIsland.Editor
                 }
 
                 lightGo.transform.localPosition = new Vector3(0f, 0.35f, 0f);
-                Light2D light = lightGo.GetComponent<Light2D>() ?? lightGo.AddComponent<Light2D>();
+                Light2D light = GetOrAddComponent<Light2D>(lightGo);
                 light.lightType = Light2D.LightType.Point;
                 light.color = new Color(1.00f, 0.86f, 0.54f, 1f);
                 light.intensity = 0f;
@@ -216,7 +221,7 @@ namespace DreamIsland.Editor
                 }
                 lightSer.ApplyModifiedPropertiesWithoutUndo();
 
-                var ctrl = contents.GetComponent<GardenLampLightController>() ?? contents.AddComponent<GardenLampLightController>();
+                var ctrl = GetOrAddComponent<GardenLampLightController>(contents);
                 ctrl.Configure(light);
 
                 PrefabUtility.SaveAsPrefabAsset(contents, GardenLampPrefabPath);
@@ -731,7 +736,177 @@ namespace DreamIsland.Editor
                 homeMailbox,
                 atmosphereCtrl);
 
+            ExpandMeadowFarmInScene();
+
             EditorSceneManager.SaveScene(scene, DreamIslandValidator.GameScenePath);
+        }
+
+        private static void UpgradePlayerPrefabWithActionVisuals()
+        {
+            GameObject contents = PrefabUtility.LoadPrefabContents(M1SceneAndPrefabBuilder.PlayerPrefabPath);
+            try
+            {
+                Transform handTf = contents.transform.Find("ToolHandVisual");
+                GameObject handGo = handTf != null ? handTf.gameObject : new GameObject("ToolHandVisual");
+                if (handTf == null) handGo.transform.SetParent(contents.transform, false);
+                var handSr = GetOrAddComponent<SpriteRenderer>(handGo);
+                handSr.sortingLayerName = "WorldActors";
+                handSr.sortingOrder = 6;
+                handSr.enabled = false;
+                handGo.transform.localScale = new Vector3(0.78f, 0.78f, 1f);
+
+                Transform heartTf = contents.transform.Find("RestHeartVisual");
+                GameObject heartGo = heartTf != null ? heartTf.gameObject : new GameObject("RestHeartVisual");
+                if (heartTf == null) heartGo.transform.SetParent(contents.transform, false);
+                var heartSr = GetOrAddComponent<SpriteRenderer>(heartGo);
+                var cozyIcons = LoadCozyUiIcons();
+                if (cozyIcons.TryGetValue("icon_social_heart", out Sprite heartSprite))
+                {
+                    heartSr.sprite = heartSprite;
+                }
+                heartSr.sortingLayerName = "OverheadVFX";
+                heartSr.sortingOrder = 12;
+                heartSr.enabled = false;
+                heartGo.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+                heartGo.transform.localPosition = new Vector3(0f, 1.18f, 0f);
+
+                var ctrl = GetOrAddComponent<PlayerActionVisualController>(contents);
+                ctrl.Configure(handSr, heartSr);
+
+                PrefabUtility.SaveAsPrefabAsset(contents, M1SceneAndPrefabBuilder.PlayerPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        private static T GetOrAddComponent<T>(GameObject go) where T : Component
+        {
+            T comp = go.GetComponent<T>();
+            if (comp == null) comp = go.AddComponent<T>();
+            return comp;
+        }
+
+        private static void ExpandMeadowFarmInScene()
+        {
+            CropDatabase cropDb = AssetDatabase.LoadAssetAtPath<CropDatabase>(M3SceneAndAssetBuilder.CropDatabasePath);
+            AnimalDatabase animalDb = AssetDatabase.LoadAssetAtPath<AnimalDatabase>(M6SceneAndAssetBuilder.AnimalDatabasePath);
+            GameObject farmPlotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M3SceneAndAssetBuilder.FarmPlotPrefabPath);
+            GameObject treeNodePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M2SceneAndAssetBuilder.TreeNodePrefabPath);
+            GameObject rockNodePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M2SceneAndAssetBuilder.RockNodePrefabPath);
+            GameObject signpostPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M1SceneAndPrefabBuilder.SignpostPrefabPath);
+            GameObject chickenPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(M6SceneAndAssetBuilder.ChickenPrefabPath);
+
+            // 1. Add 6 fertile arable plots inside Meadow Farm (x = 17..19, y = -2..-1)
+            FarmManager farmManager = UnityEngine.Object.FindAnyObjectByType<FarmManager>(FindObjectsInactive.Include);
+            if (farmManager != null && farmPlotPrefab != null && cropDb != null)
+            {
+                var soilSprites = AssetDatabase.LoadAllAssetsAtPath(DreamIslandProjectSetup.FarmSoilSheetPath)
+                    .OfType<Sprite>()
+                    .ToDictionary(s => s.name, s => s);
+
+                var existingPlots = farmManager.GetComponentsInChildren<FarmPlot>(true);
+                for (int i = 0; i < existingPlots.Length; i++)
+                {
+                    if (existingPlots[i] != null && existingPlots[i].name.StartsWith("FarmPlot_Meadow_", StringComparison.Ordinal))
+                    {
+                        UnityEngine.Object.DestroyImmediate(existingPlots[i].gameObject);
+                    }
+                }
+
+                for (int y = -2; y <= -1; y++)
+                {
+                    for (int x = 17; x <= 19; x++)
+                    {
+                        var cell = new Vector2Int(x, y);
+                        var plotGo = (GameObject)PrefabUtility.InstantiatePrefab(farmPlotPrefab, farmManager.transform);
+                        plotGo.name = $"FarmPlot_Meadow_{x}_{y}";
+                        plotGo.transform.position = GridCoordinateService.CellToWorldCenter(cell);
+
+                        var plot = plotGo.GetComponent<FarmPlot>();
+                        SpriteRenderer soilSr = plotGo.transform.Find("SoilSprite")?.GetComponent<SpriteRenderer>();
+                        SpriteRenderer cropSr = plotGo.transform.Find("CropSprite")?.GetComponent<SpriteRenderer>();
+                        plot.Configure(
+                            cell,
+                            soilSr,
+                            cropSr,
+                            soilSprites["soil_arable_border"],
+                            soilSprites["soil_tilled_dry"],
+                            soilSprites["soil_tilled_watered"]);
+                    }
+                }
+
+                FarmPlot[] allPlots = farmManager.GetComponentsInChildren<FarmPlot>(true);
+                farmManager.Configure(cropDb, allPlots);
+                EditorUtility.SetDirty(farmManager);
+            }
+
+            // 2. Add Meadow Farm Tree & Rock ResourceNodes
+            Transform nodesContainer = GameObject.Find("ResourceNodes")?.transform;
+            if (nodesContainer != null && treeNodePrefab != null && rockNodePrefab != null)
+            {
+                string[] staleNames = { "TreeNode_Meadow_01", "RockNode_Meadow_01" };
+                for (int i = 0; i < staleNames.Length; i++)
+                {
+                    Transform stale = nodesContainer.Find(staleNames[i]);
+                    if (stale != null) UnityEngine.Object.DestroyImmediate(stale.gameObject);
+                }
+
+                var treeGo = (GameObject)PrefabUtility.InstantiatePrefab(treeNodePrefab, nodesContainer);
+                treeGo.name = "TreeNode_Meadow_01";
+                treeGo.transform.position = new Vector3(14.5f, 3.2f, 0f);
+                var treeSer = new SerializedObject(treeGo.GetComponent<ResourceNode>());
+                treeSer.FindProperty("m_NodeId").stringValue = "tree_meadow_01";
+                treeSer.FindProperty("m_DisplayName").stringValue = "Cây gỗ Meadow";
+                treeSer.ApplyModifiedPropertiesWithoutUndo();
+
+                var rockGo = (GameObject)PrefabUtility.InstantiatePrefab(rockNodePrefab, nodesContainer);
+                rockGo.name = "RockNode_Meadow_01";
+                rockGo.transform.position = new Vector3(21.5f, 0.8f, 0f);
+                var rockSer = new SerializedObject(rockGo.GetComponent<ResourceNode>());
+                rockSer.FindProperty("m_NodeId").stringValue = "rock_meadow_01";
+                rockSer.FindProperty("m_DisplayName").stringValue = "Tảng đá Meadow";
+                rockSer.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 3. Add Meadow Chicken in south Meadow pasture
+            Transform animalsContainer = GameObject.Find("WorldAnimals")?.transform;
+            if (animalsContainer != null && chickenPrefab != null && animalDb != null && animalDb.Animals.Count > 0)
+            {
+                Transform staleChicken = animalsContainer.Find("chicken_meadow_1");
+                if (staleChicken != null) UnityEngine.Object.DestroyImmediate(staleChicken.gameObject);
+
+                var chGo = (GameObject)PrefabUtility.InstantiatePrefab(chickenPrefab, animalsContainer);
+                chGo.name = "chicken_meadow_1";
+                chGo.GetComponent<AnimalController>().Configure(
+                    "chicken_meadow_1",
+                    animalDb.Animals[0],
+                    new Vector2(14.8f, -3.2f),
+                    new Vector2(1.1f, 0.7f),
+                    chGo.GetComponent<SpriteRenderer>(),
+                    LayerMask.GetMask("Obstacles", "WorldBounds", "Player"));
+            }
+
+            // 4. Add Meadow Welcome Signpost (uses MeadowInfoSign so SignpostInteractable stays unique to Home Cove)
+            Transform worldProps = GameObject.Find("WorldProps")?.transform;
+            if (worldProps != null && signpostPrefab != null)
+            {
+                Transform staleSign = worldProps.Find("Signpost_Meadow");
+                if (staleSign != null) UnityEngine.Object.DestroyImmediate(staleSign.gameObject);
+
+                var signGo = (GameObject)PrefabUtility.InstantiatePrefab(signpostPrefab, worldProps);
+                signGo.name = "Signpost_Meadow";
+                signGo.transform.position = new Vector3(14.5f, 1.3f, 0f);
+                PrefabUtility.UnpackPrefabInstance(signGo, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                var legacySign = signGo.GetComponent<SignpostInteractable>();
+                if (legacySign != null) UnityEngine.Object.DestroyImmediate(legacySign);
+                var meadowSign = GetOrAddComponent<MeadowInfoSign>(signGo);
+                meadowSign.Configure(
+                    "meadow_signpost",
+                    "Đọc bảng Meadow Farm [E]",
+                    "Meadow Farm: Khu đất mở rộng với 6 ô vườn màu mỡ, gỗ đá, gà thỏ và điểm câu cá bờ Nam!");
+            }
         }
 
         private static void DestroyExistingComponentGo<T>() where T : Component

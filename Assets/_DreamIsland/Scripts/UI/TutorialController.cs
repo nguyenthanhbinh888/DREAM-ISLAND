@@ -31,8 +31,8 @@ namespace DreamIsland.UI
             ("Hướng dẫn (1/5) — Di chuyển", "Dùng [WASD] hoặc phím mũi tên để đi dạo. Tiến lại gần và nhấn [E] để đọc bảng chỉ dẫn."),
             ("Hướng dẫn (2/5) — Thu thập tài nguyên", "Chọn Rìu [1] hoặc Cuốc chim [2], nhấn [Chuột trái] vào Cây gỗ / Tảng đá để khai thác."),
             ("Hướng dẫn (3/5) — Nông trại", "Chọn Cuốc [3] để xới ô đất, chọn Hạt giống [5/6] để gieo và dùng Bình tưới [4]."),
-            ("Hướng dẫn (4/5) — Cửa hàng & Nhiệm vụ", "Gặp Quầy hàng để mua/bán vật phẩm, nhấn [J] xem Nhiệm vụ và [I] mở Túi đồ."),
-            ("Hướng dẫn (5/5) — Nghỉ ngơi & Bản đồ", "Về giường trong nhà nhấn [E] ngủ qua ngày mới, hoặc nhấn [M] để mở Bản đồ đảo.")
+            ("Hướng dẫn (4/5) — Cửa hàng, Chế tạo & Dân đảo", "Gặp Quầy hàng mua bán, mở Hòm thư & trò chuyện Bác Ba / Bé Mây [E], hoặc dùng Bàn chế tạo và phím [J]/[I]."),
+            ("Hướng dẫn (5/5) — Nghỉ ngơi, Câu cá & Đảo 2", "Về giường [E] ngủ qua ngày mới, [Chuột phải] ăn/nghỉ bên ghế hồi năng lượng, nhấn [M] xem Bản đồ & sửa cầu sang Meadow Farm!")
         };
 
         [SerializeField] private GameObject m_CardRoot;
