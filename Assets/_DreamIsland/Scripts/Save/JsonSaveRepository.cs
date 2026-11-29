@@ -13,6 +13,7 @@ namespace DreamIsland.Save
 
         public string SavePath { get; }
         public string BackupPath => SavePath + ".bak";
+        public bool LastLoadRecoveredFromBackup { get; private set; }
 
         public JsonSaveRepository(string customSavePath = null)
         {
@@ -21,7 +22,7 @@ namespace DreamIsland.Save
                 : customSavePath;
         }
 
-        public bool Exists() => File.Exists(SavePath);
+        public bool Exists() => File.Exists(SavePath) || File.Exists(BackupPath);
 
         public bool TrySave(GameSaveData data, out string errorMessage)
         {
@@ -65,7 +66,29 @@ namespace DreamIsland.Save
         public bool TryLoad(out GameSaveData data, out string errorMessage)
         {
             data = null;
-            if (!File.Exists(SavePath))
+            LastLoadRecoveredFromBackup = false;
+
+            if (TryReadAndParseSaveFile(SavePath, out data, out string primaryErr))
+            {
+                errorMessage = string.Empty;
+                return true;
+            }
+
+            if (File.Exists(BackupPath) && TryReadAndParseSaveFile(BackupPath, out data, out _))
+            {
+                LastLoadRecoveredFromBackup = true;
+                errorMessage = "File lưu chính gặp sự cố, đã tự động khôi phục từ bản sao lưu (.bak)!";
+                return true;
+            }
+
+            errorMessage = File.Exists(SavePath) ? primaryErr : "Chưa có file lưu.";
+            return false;
+        }
+
+        private static bool TryReadAndParseSaveFile(string path, out GameSaveData data, out string errorMessage)
+        {
+            data = null;
+            if (!File.Exists(path))
             {
                 errorMessage = "Chưa có file lưu.";
                 return false;
@@ -73,7 +96,7 @@ namespace DreamIsland.Save
 
             try
             {
-                string json = File.ReadAllText(SavePath);
+                string json = File.ReadAllText(path);
                 if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith("{", StringComparison.Ordinal))
                 {
                     errorMessage = "File lưu bị hỏng định dạng.";

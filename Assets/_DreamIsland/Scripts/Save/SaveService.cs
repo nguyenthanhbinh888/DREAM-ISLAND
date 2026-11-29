@@ -297,6 +297,8 @@ namespace DreamIsland.Save
                 return false;
             }
 
+            data = SaveMigrator.MigrateToLatest(data, out bool migrated, out string migrateNote);
+
             var loadedSlots = new List<InventorySlotState>(data.inventorySlots.Count);
             for (int i = 0; i < data.inventorySlots.Count; i++)
             {
@@ -439,9 +441,23 @@ namespace DreamIsland.Save
                 _mailboxService.LoadState(data.readMailIds, data.claimedMailIds);
             }
 
-            statusMessage = skippedUnknown > 0
-                ? $"Đã tải dữ liệu (bỏ qua {skippedUnknown} vật phẩm không hợp lệ)."
-                : "Đã tải dữ liệu lưu!";
+            if (!string.IsNullOrWhiteSpace(err))
+            {
+                statusMessage = err;
+            }
+            else if (skippedUnknown > 0)
+            {
+                statusMessage = $"Đã tải dữ liệu (bỏ qua {skippedUnknown} vật phẩm không hợp lệ).";
+            }
+            else if (migrated && !string.IsNullOrWhiteSpace(migrateNote))
+            {
+                statusMessage = migrateNote;
+            }
+            else
+            {
+                statusMessage = "Đã tải dữ liệu lưu!";
+            }
+
             LoadCompleted?.Invoke(true, statusMessage);
             return true;
         }

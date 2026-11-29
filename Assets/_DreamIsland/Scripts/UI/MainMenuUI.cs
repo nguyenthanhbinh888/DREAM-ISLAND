@@ -230,6 +230,18 @@ namespace DreamIsland.UI
                 return;
             }
 
+            if (!_saveRepository.TryLoad(out _, out string loadNote))
+            {
+                if (m_ContinueStatusLabel != null)
+                {
+                    m_ContinueStatusLabel.text = string.IsNullOrWhiteSpace(loadNote)
+                        ? "Không thể đọc dữ liệu lưu (hỏng cấu trúc). Hãy chọn Chơi mới."
+                        : loadNote;
+                    m_ContinueStatusLabel.color = new Color(0.76f, 0.22f, 0.20f, 1f);
+                }
+                return;
+            }
+
             SceneFlowController.TryContinueGame(_saveRepository, _sceneLoaderOverride);
         }
 
