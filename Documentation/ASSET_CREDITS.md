@@ -43,6 +43,7 @@ Tài liệu theo dõi nguồn gốc, tác giả, giấy phép (license) và tr�
 | Island Villagers Sheet (Bác Ba & Bé Mây) | `Assets/_DreamIsland/Art/Characters/spr_npcs_cozy_sheet.png` | 128x64 (4x2 @ 32x32, 32 PPU) | Self-generated cozy pixel art (Python Pillow, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` — Cozy Living Villagers |
 | Cozy UI Icons Sheet (Weather & Heart) | `Assets/_DreamIsland/Art/UI/spr_ui_cozy_icons.png` | 96x32 (3x1 @ 32x32) | Self-generated cozy UI art (Python Pillow, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` — Sun/Rain/Heart Icons |
 | Home Cottage Mailbox | `Assets/_DreamIsland/Art/Environment/spr_world_mailbox_home.png` | 32x32 (32 PPU) | Self-generated cozy pixel art (Python Pillow, Hướng 1) | Project-owned / CC0 | `ACTIVE_FINAL` — Interactive Mailbox |
+| HUD MiniMap Folded Map Icon | `Assets/_DreamIsland/Art/UI/spr_ui_map_icon.png` | 32x32 (32 PPU) | Self-generated cozy UI art (Python Pillow) | Project-owned / CC0 | `ACTIVE_FINAL` — MiniMap Button Icon |
 
 ---
 

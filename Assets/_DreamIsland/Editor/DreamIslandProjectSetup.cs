@@ -66,6 +66,7 @@ namespace DreamIsland.Editor
         public const string NpcsCozySheetPath = "Assets/_DreamIsland/Art/Characters/spr_npcs_cozy_sheet.png";
         public const string CozyUiIconsPath = "Assets/_DreamIsland/Art/UI/spr_ui_cozy_icons.png";
         public const string HomeMailboxPath = "Assets/_DreamIsland/Art/Environment/spr_world_mailbox_home.png";
+        public const string MapIconPath = "Assets/_DreamIsland/Art/UI/spr_ui_map_icon.png";
 
         private const string RegularFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-Regular.ttf";
         private const string SemiBoldFontTtfPath = "Assets/_DreamIsland/Art/UI/Fonts/Inter-SemiBold.ttf";
@@ -358,6 +359,11 @@ namespace DreamIsland.Editor
             if (File.Exists(HomeMailboxPath))
             {
                 ConfigureSingleSprite(HomeMailboxPath, new Vector2(0.5f, 0.125f), Vector4.zero);
+            }
+
+            if (File.Exists(MapIconPath))
+            {
+                ConfigureSingleSprite(MapIconPath, new Vector2(0.5f, 0.5f), Vector4.zero);
             }
         }
 

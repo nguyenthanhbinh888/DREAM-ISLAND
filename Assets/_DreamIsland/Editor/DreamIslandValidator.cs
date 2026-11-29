@@ -934,6 +934,7 @@ namespace DreamIsland.Editor
             ValidateSceneComponent<MailboxPanelUI>(scene, errors);
             ValidateSceneComponent<HudWeatherView>(scene, errors);
             ValidateSceneComponent<HudEnergyView>(scene, errors);
+            ValidateSceneComponent<HudMiniMapView>(scene, errors);
             ValidateSceneComponent<CozyAtmosphereController>(scene, errors);
             ValidateSceneComponent<PlayerActionVisualController>(scene, errors);
 
@@ -953,6 +954,7 @@ namespace DreamIsland.Editor
                     "m_MailboxPanelUI",
                     "m_HudWeatherView",
                     "m_HudEnergyView",
+                    "m_HudMiniMapView",
                     "m_HomeMailbox",
                     "m_CozyAtmosphere"
                 };

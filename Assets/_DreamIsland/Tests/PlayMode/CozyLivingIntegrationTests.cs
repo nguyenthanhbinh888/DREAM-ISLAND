@@ -8,6 +8,7 @@ using DreamIsland.Inventory;
 using DreamIsland.Player;
 using DreamIsland.Social;
 using DreamIsland.TimeSystem;
+using DreamIsland.UI;
 using DreamIsland.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -227,6 +228,35 @@ namespace DreamIsland.Tests.PlayMode
             visuals.TriggerToolSwing(ToolType.Axe);
             yield return null;
             Assert.IsTrue(visuals.IsSwingingTool, "Tool swing visual coroutine should activate cleanly.");
+        }
+
+        [UnityTest]
+        public IEnumerator HudMiniMap_TracksPlayerPin_AndOpensFullMapOnButtonClickOrShortcut()
+        {
+            HudMiniMapView miniMap = _bootstrapper.HudMiniMapView;
+            Assert.IsNotNull(miniMap, "HudMiniMapView should be wired on GameBootstrapper.");
+            Assert.IsTrue(miniMap.IsVisible);
+            Assert.IsNotNull(_bootstrapper.MapPanelUI);
+
+            Vector2 homePin = miniMap.PlayerPinAnchoredPos;
+            yield return MovePlayerNear(new Vector2(18f, 2f), _keyboard.dKey);
+            yield return null;
+
+            Vector2 meadowPin = miniMap.PlayerPinAnchoredPos;
+            Assert.Greater(meadowPin.x, homePin.x + 25f, "MiniMap player pin should move right when player moves to Meadow Farm.");
+            StringAssert.Contains("Meadow Farm", miniMap.DisplayedAreaText);
+
+            Assert.IsFalse(_bootstrapper.MapPanelUI.IsOpen);
+            miniMap.OpenMapButton.onClick.Invoke();
+            yield return null;
+
+            Assert.IsTrue(_bootstrapper.MapPanelUI.IsOpen, "Clicking HudMiniMap icon/button must open full MapPanel [M].");
+            Assert.AreEqual(GameState.PanelOpen, _bootstrapper.GameStateService.CurrentState);
+
+            _input.PressAndRelease(_keyboard.mKey);
+            yield return null;
+            Assert.IsFalse(_bootstrapper.MapPanelUI.IsOpen);
+            Assert.AreEqual(GameState.Playing, _bootstrapper.GameStateService.CurrentState);
         }
 
         private int FindHotbarSlot(string itemId)

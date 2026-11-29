@@ -90,6 +90,7 @@ namespace DreamIsland.Core
         [SerializeField] private MailboxPanelUI m_MailboxPanelUI;
         [SerializeField] private HudWeatherView m_HudWeatherView;
         [SerializeField] private HudEnergyView m_HudEnergyView;
+        [SerializeField] private HudMiniMapView m_HudMiniMapView;
         [SerializeField] private CozyMailboxInteractable m_HomeMailbox;
         [SerializeField] private CozyAtmosphereController m_CozyAtmosphere;
 
@@ -131,6 +132,7 @@ namespace DreamIsland.Core
         public MailboxPanelUI MailboxPanelUI => m_MailboxPanelUI;
         public HudWeatherView HudWeatherView => m_HudWeatherView;
         public HudEnergyView HudEnergyView => m_HudEnergyView;
+        public HudMiniMapView HudMiniMapView => m_HudMiniMapView;
 
         public event System.Action<string, bool> SecondaryActionFeedback;
 
@@ -420,7 +422,8 @@ namespace DreamIsland.Core
             HudWeatherView hudWeatherView,
             HudEnergyView hudEnergyView,
             CozyMailboxInteractable homeMailbox,
-            CozyAtmosphereController cozyAtmosphere)
+            CozyAtmosphereController cozyAtmosphere,
+            HudMiniMapView hudMiniMapView = null)
         {
             m_NpcDatabase = npcDatabase;
             m_NpcDialoguePanelUI = npcDialoguePanelUI;
@@ -429,6 +432,7 @@ namespace DreamIsland.Core
             m_HudEnergyView = hudEnergyView;
             m_HomeMailbox = homeMailbox;
             m_CozyAtmosphere = cozyAtmosphere;
+            if (hudMiniMapView != null) m_HudMiniMapView = hudMiniMapView;
         }
 
         private void WireDependencies()
@@ -555,6 +559,27 @@ namespace DreamIsland.Core
                 m_IslandBounds,
                 GameStateService,
                 m_AudioService);
+
+            Transform baTf = null;
+            Transform mayTf = null;
+            if (_npcs != null)
+            {
+                for (int i = 0; i < _npcs.Length; i++)
+                {
+                    if (_npcs[i] == null) continue;
+                    if (string.Equals(_npcs[i].NpcId, "npc_ba", System.StringComparison.Ordinal)) baTf = _npcs[i].transform;
+                    else if (string.Equals(_npcs[i].NpcId, "npc_may", System.StringComparison.Ordinal)) mayTf = _npcs[i].transform;
+                }
+            }
+
+            m_HudMiniMapView?.SetDependencies(
+                m_PlayerMotor != null ? m_PlayerMotor.transform : null,
+                baTf,
+                mayTf,
+                m_MeadowGate,
+                m_IslandBounds,
+                GameStateService,
+                HandleToggleMapPressed);
             m_TutorialController?.SetDependencies(
                 GameStateService,
                 m_PlayerMotor != null ? m_PlayerMotor.transform : null,

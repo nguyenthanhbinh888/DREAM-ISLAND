@@ -38,6 +38,7 @@ namespace DreamIsland.Editor
 
         public const string HudWeatherPrefabPath = "Assets/_DreamIsland/Prefabs/UI/HudWeather.prefab";
         public const string HudEnergyPrefabPath = "Assets/_DreamIsland/Prefabs/UI/HudEnergy.prefab";
+        public const string HudMiniMapPrefabPath = "Assets/_DreamIsland/Prefabs/UI/HudMiniMap.prefab";
         public const string NpcDialoguePanelPrefabPath = "Assets/_DreamIsland/Prefabs/UI/NpcDialoguePanel.prefab";
         public const string MailboxPanelPrefabPath = "Assets/_DreamIsland/Prefabs/UI/MailboxPanel.prefab";
 
@@ -71,6 +72,7 @@ namespace DreamIsland.Editor
 
             GameObject hudWeatherPrefab = BuildHudWeatherPrefab();
             GameObject hudEnergyPrefab = BuildHudEnergyPrefab();
+            GameObject hudMiniMapPrefab = BuildHudMiniMapPrefab();
             GameObject npcDialoguePrefab = BuildNpcDialoguePanelPrefab();
             GameObject mailboxPanelPrefab = BuildMailboxPanelPrefab();
 
@@ -82,6 +84,7 @@ namespace DreamIsland.Editor
                 atmospherePrefab,
                 hudWeatherPrefab,
                 hudEnergyPrefab,
+                hudMiniMapPrefab,
                 npcDialoguePrefab,
                 mailboxPanelPrefab);
 
@@ -493,6 +496,115 @@ namespace DreamIsland.Editor
             return prefab;
         }
 
+        private static GameObject BuildHudMiniMapPrefab()
+        {
+            M1SceneAndPrefabBuilder.EnsureParentDirectory(HudMiniMapPrefabPath);
+
+            var root = new GameObject("HudMiniMap", typeof(RectTransform));
+            var rootRect = root.GetComponent<RectTransform>();
+            rootRect.anchorMin = new Vector2(1f, 1f);
+            rootRect.anchorMax = new Vector2(1f, 1f);
+            rootRect.pivot = new Vector2(1f, 1f);
+            rootRect.anchoredPosition = new Vector2(-18f, -110f);
+            rootRect.sizeDelta = new Vector2(212f, 128f);
+
+            GameObject panelGo = M1SceneAndPrefabBuilder.CreatePanelVisual(root.transform, "MiniMapPanel", Vector2.zero, Vector2.zero, stretchToParent: true);
+            Button openBtn = panelGo.AddComponent<Button>();
+            openBtn.targetGraphic = panelGo.GetComponent<Image>();
+
+            var iconGo = new GameObject("MapIcon", typeof(RectTransform), typeof(Image));
+            iconGo.transform.SetParent(panelGo.transform, false);
+            var iconRect = iconGo.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0f, 1f);
+            iconRect.anchorMax = new Vector2(0f, 1f);
+            iconRect.pivot = new Vector2(0f, 1f);
+            iconRect.anchoredPosition = new Vector2(10f, -6f);
+            iconRect.sizeDelta = new Vector2(22f, 22f);
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(DreamIslandProjectSetup.MapIconPath);
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            TMP_Text areaLabel = M1SceneAndPrefabBuilder.CreateTmpText(
+                panelGo.transform, "AreaLabel", "Home Cove [M]", 13, FontStyles.Bold, new Vector2(36f, 96f), new Vector2(-10f, -6f));
+            areaLabel.alignment = TextAlignmentOptions.Left;
+            areaLabel.raycastTarget = false;
+
+            var surfaceGo = new GameObject("MiniMapSurface", typeof(RectTransform), typeof(Image));
+            surfaceGo.transform.SetParent(panelGo.transform, false);
+            var surfaceRect = surfaceGo.GetComponent<RectTransform>();
+            surfaceRect.anchorMin = Vector2.zero;
+            surfaceRect.anchorMax = Vector2.one;
+            surfaceRect.offsetMin = new Vector2(10f, 10f);
+            surfaceRect.offsetMax = new Vector2(-10f, -32f);
+            var surfaceImg = surfaceGo.GetComponent<Image>();
+            surfaceImg.color = new Color(0.50f, 0.77f, 0.89f, 1f);
+            surfaceImg.raycastTarget = false;
+
+            // Home Cove miniature island
+            var homeGo = new GameObject("HomeCoveZone", typeof(RectTransform), typeof(Image));
+            homeGo.transform.SetParent(surfaceGo.transform, false);
+            var homeRect = homeGo.GetComponent<RectTransform>();
+            homeRect.anchorMin = homeRect.anchorMax = homeRect.pivot = new Vector2(0.5f, 0.5f);
+            homeRect.anchoredPosition = new Vector2(-42f, 0f);
+            homeRect.sizeDelta = new Vector2(76f, 62f);
+            var homeImg = homeGo.GetComponent<Image>();
+            homeImg.color = new Color(0.62f, 0.84f, 0.55f, 1f);
+            homeImg.raycastTarget = false;
+
+            // Tiny cottage & garden accents inside Home Cove minimap
+            CreateMiniDot(homeGo.transform, "CottageMark", new Vector2(-4f, 18f), new Vector2(12f, 10f), new Color(0.86f, 0.42f, 0.34f, 1f));
+            CreateMiniDot(homeGo.transform, "GardenMark", new Vector2(12f, 6f), new Vector2(14f, 12f), new Color(0.56f, 0.40f, 0.25f, 1f));
+
+            // Bridge indicator
+            var bridgeGo = new GameObject("BridgeIndicator", typeof(RectTransform), typeof(Image));
+            bridgeGo.transform.SetParent(surfaceGo.transform, false);
+            var bridgeRect = bridgeGo.GetComponent<RectTransform>();
+            bridgeRect.anchorMin = bridgeRect.anchorMax = bridgeRect.pivot = new Vector2(0.5f, 0.5f);
+            bridgeRect.anchoredPosition = new Vector2(0f, -2f);
+            bridgeRect.sizeDelta = new Vector2(16f, 10f);
+            var bridgeImg = bridgeGo.GetComponent<Image>();
+            bridgeImg.color = new Color(0.74f, 0.34f, 0.30f, 1f);
+            bridgeImg.raycastTarget = false;
+
+            // Meadow Farm miniature island
+            var meadowGo = new GameObject("MeadowFarmZone", typeof(RectTransform), typeof(Image));
+            meadowGo.transform.SetParent(surfaceGo.transform, false);
+            var meadowRect = meadowGo.GetComponent<RectTransform>();
+            meadowRect.anchorMin = meadowRect.anchorMax = meadowRect.pivot = new Vector2(0.5f, 0.5f);
+            meadowRect.anchoredPosition = new Vector2(42f, 0f);
+            meadowRect.sizeDelta = new Vector2(70f, 54f);
+            var meadowImg = meadowGo.GetComponent<Image>();
+            meadowImg.color = new Color(0.80f, 0.77f, 0.71f, 1f);
+            meadowImg.raycastTarget = false;
+
+            // NPC & Player pins
+            RectTransform baPin = CreateMiniDot(surfaceGo.transform, "BacBaPin", Vector2.zero, new Vector2(7f, 7f), new Color(1.00f, 0.85f, 0.24f, 1f));
+            RectTransform mayPin = CreateMiniDot(surfaceGo.transform, "BeMayPin", Vector2.zero, new Vector2(7f, 7f), new Color(1.00f, 0.62f, 0.76f, 1f));
+            RectTransform playerPin = CreateMiniDot(surfaceGo.transform, "PlayerPin", Vector2.zero, new Vector2(10f, 10f), new Color(0.94f, 0.26f, 0.24f, 1f));
+
+            var view = root.AddComponent<HudMiniMapView>();
+            view.Configure(panelGo, surfaceRect, playerPin, baPin, mayPin, meadowImg, bridgeImg, areaLabel, openBtn);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, HudMiniMapPrefabPath);
+            UnityEngine.Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static RectTransform CreateMiniDot(Transform parent, string name, Vector2 anchoredPos, Vector2 size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+            var img = go.GetComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+            return rect;
+        }
+
         private static GameObject BuildNpcDialoguePanelPrefab()
         {
             M1SceneAndPrefabBuilder.EnsureParentDirectory(NpcDialoguePanelPrefabPath);
@@ -655,6 +767,7 @@ namespace DreamIsland.Editor
             GameObject atmospherePrefab,
             GameObject hudWeatherPrefab,
             GameObject hudEnergyPrefab,
+            GameObject hudMiniMapPrefab,
             GameObject npcDialoguePrefab,
             GameObject mailboxPanelPrefab)
         {
@@ -672,6 +785,7 @@ namespace DreamIsland.Editor
 
             DestroyExistingComponentGo<HudWeatherView>();
             DestroyExistingComponentGo<HudEnergyView>();
+            DestroyExistingComponentGo<HudMiniMapView>();
             DestroyExistingComponentGo<NpcDialoguePanelUI>();
             DestroyExistingComponentGo<MailboxPanelUI>();
             DestroyExistingComponentGo<CozyMailboxInteractable>();
@@ -685,6 +799,8 @@ namespace DreamIsland.Editor
             weatherGo.name = "HudWeather";
             var energyGo = (GameObject)PrefabUtility.InstantiatePrefab(hudEnergyPrefab, hudCanvas.transform);
             energyGo.name = "HudEnergy";
+            var miniMapGo = (GameObject)PrefabUtility.InstantiatePrefab(hudMiniMapPrefab, hudCanvas.transform);
+            miniMapGo.name = "HudMiniMap";
             var dialogueGo = (GameObject)PrefabUtility.InstantiatePrefab(npcDialoguePrefab, hudCanvas.transform);
             dialogueGo.name = "NpcDialoguePanel";
             var mailboxPanelGo = (GameObject)PrefabUtility.InstantiatePrefab(mailboxPanelPrefab, hudCanvas.transform);
@@ -734,7 +850,8 @@ namespace DreamIsland.Editor
                 weatherGo.GetComponent<HudWeatherView>(),
                 energyGo.GetComponent<HudEnergyView>(),
                 homeMailbox,
-                atmosphereCtrl);
+                atmosphereCtrl,
+                miniMapGo.GetComponent<HudMiniMapView>());
 
             ExpandMeadowFarmInScene();
 

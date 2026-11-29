@@ -158,3 +158,20 @@ Ghi nhận các thay đổi theo từng milestone và quyết định kiểm th�
 - EditMode Tests: `51/51` Passed (`M1–M8 + M6 + CozyLiving`).
 - PlayMode Tests: `32/32` Passed (`M1–M8 + M6 + CozyLiving`).
 - `Builds/Windows/DREAM ISLAND.exe`: Biên dịch thành công (`errors = 0`, `warnings = 2`) và khởi chạy kiểm chứng ngoài Editor (`ALIVE_AT_4S=True`, `ALIVE_AT_5S=True`).
+
+---
+
+## [1.0.1-minimap] - 2026-11-29 — Live HUD MiniMap & Clickable Full-Map Icon
+### Added
+- **Live Top-Right `HudMiniMap` (`Assets/_DreamIsland/Prefabs/UI/HudMiniMap.prefab`):**
+  - Đặt gọn ngay dưới `HudQuestHint` ở góc trên-phải màn hình (`212x128` tại `(-18, -110)`), hiển thị đảo thu nhỏ (`Home Cove`, `BridgeIndicator`, `Meadow Farm`), trạng thái mở khóa cầu, pin thời gian thực cho Người chơi + `Bác Ba` + `Bé Mây`, icon bản đồ pixel-art `Assets/_DreamIsland/Art/UI/spr_ui_map_icon.png` (`32x32`), và nhãn khu vực kèm gợi ý `[M]`.
+  - Nhấn chuột vào bất kỳ vùng nào trên `HudMiniMap` (hoặc nhấn phím `M`) để mở/đóng `MapPanel` toàn màn hình thông qua `GameBootstrapper` (`m_HudMiniMapView`).
+- **Tích hợp Pipeline & Kiểm thử tự động:**
+  - Cập nhật `DreamIslandProjectSetup.cs` (`ConfigureSingleSprite`), `CozyLivingBuilder.cs` (`BuildHudMiniMapPrefab`), `GameBootstrapper.cs`, `DreamIslandValidator.cs`, `Game.unity`, và `Documentation/ASSET_CREDITS.md`.
+  - Thêm PlayMode test `HudMiniMap_TracksPlayerPin_AndOpensFullMapOnButtonClickOrShortcut` trong `CozyLivingIntegrationTests.cs`.
+
+### Verified
+- `DreamIslandValidator`: Pass (`0` errors).
+- EditMode Tests: `51/51` Passed (`0` failed, `0` skipped, `1.71s`).
+- PlayMode Tests: `33/33` Passed (`0` failed, `0` skipped, `27.05s`, bao gồm test `HudMiniMap`).
+- `Builds/Windows/DREAM ISLAND.exe`: Build Windows x64 (`107.2 MB`, `errors = 0`, `warnings = 0`) và smoke check khởi chạy độc lập ngoài Editor (`ALIVE_AT_4S=True`).

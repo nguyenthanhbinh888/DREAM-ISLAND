@@ -10,11 +10,11 @@
 
 | Kiểm tra | Phạm vi | Kết quả gần nhất | Thời lượng | Ghi chú / Bằng chứng |
 |---|---|---|---|---|
-| `DreamIslandValidator` | Toàn bộ `MainMenu.unity`, `Game.unity`, Prefabs, ScriptableObjects, `Light2D`, `15` FarmPlots | **PASS (`0` errors)** | < 2s | Unity Console log via `unityMCP` |
-| Unity **EditMode** Tests | M1 Foundation/Domain, M2 Inventory/Save, M3 Clock/Farm, M4 Shop/Quest, M5 Placement, M6 Fish/Craft/Animal, M7 UI/Audio, CozyLiving, M8 Save Hardening | **51 / 51 Passed** (`0` failed, `0` skipped) | `1.68s` | Unity Test Runner (`ed864e436621465686ef9973a2fb765d`) |
-| Unity **PlayMode** Tests | End-to-end movement, collision, gathering, farming, shop, 6-9 quests, decoration, Meadow Farm, NPCs, Rain, Energy, Mailbox, Lamps, Cross-session `.bak` recovery | **32 / 32 Passed** (`0` failed, `0` skipped) | `25.36s` | Unity Test Runner (`b3a5e957d809477291c344f0459ca762`) |
-| Windows x64 Build (`BuildPipelineTool`) | `Builds/Windows/DREAM ISLAND.exe` (`MainMenu.unity`, `Game.unity`, Mono2x) | **SUCCEEDED (`0` errors, `2` warnings)** | — | File `.exe` `667,136` bytes (`107.2 MB` package) |
-| Standalone Launch Check | Chạy trực tiếp `Builds/Windows/DREAM ISLAND.exe` ngoài Unity Editor | **ALIVE_AT_5S = True** (4s & 5s đều không crash) | 4–5s | Chưa thực hiện manual UI playtest dài hạn bên trong cửa sổ `.exe` |
+| `DreamIslandValidator` | Toàn bộ `MainMenu.unity`, `Game.unity`, Prefabs, ScriptableObjects, `Light2D`, `15` FarmPlots, `HudMiniMapView` | **PASS (`0` errors)** | < 2s | Unity Console log via `unityMCP` |
+| Unity **EditMode** Tests | M1 Foundation/Domain, M2 Inventory/Save, M3 Clock/Farm, M4 Shop/Quest, M5 Placement, M6 Fish/Craft/Animal, M7 UI/Audio, CozyLiving, M8 Save Hardening | **51 / 51 Passed** (`0` failed, `0` skipped) | `1.71s` | Unity Test Runner (`965d1fc4865043039cfd9bf0475b8009`) |
+| Unity **PlayMode** Tests | End-to-end movement, collision, gathering, farming, shop, 6-9 quests, decoration, Meadow Farm, NPCs, Rain, Energy, Mailbox, Lamps, Cross-session `.bak` recovery, `HudMiniMap` tracking & `[M]` toggle | **33 / 33 Passed** (`0` failed, `0` skipped) | `27.05s` | Unity Test Runner (`fe8215270145437d9b535006d40ebbcc`) |
+| Windows x64 Build (`BuildPipelineTool`) | `Builds/Windows/DREAM ISLAND.exe` (`MainMenu.unity`, `Game.unity`, Mono2x) | **SUCCEEDED (`0` errors, `0` warnings)** | — | `107.2 MB` package (`Builds/Windows/DREAM ISLAND_Data` rebuilt) |
+| Standalone Launch Check | Chạy trực tiếp `Builds/Windows/DREAM ISLAND.exe` ngoài Unity Editor | **ALIVE_AT_4S = True** (không crash trong 4s khởi chạy) | 4s | Chưa thực hiện manual UI playtest dài hạn bên trong cửa sổ `.exe` |
 
 ---
 
